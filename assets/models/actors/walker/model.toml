@@ -1,0 +1,14 @@
+# The path enemy (type 114): one action per PENEMY_* pose (actor_modes.h)
+anims = [
+  "Idle", # 0 idle
+  "Idle", # 1 fidget
+  "Idle", # 2 face its partner
+  "Walk", # 3 return along its path
+  "Idle", # 4 spot the player
+  "Walk", # 5 flee
+  "Idle", # 6 hide
+  "Hit",  # 7 flamed
+  "Hit",  # 8 charged
+  "Hit",  # 9 fall
+]
+hit_radius = 400

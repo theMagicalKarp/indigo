@@ -1,0 +1,49 @@
+min_version = "2026.12.2"
+
+[tools]
+# uv manages Python itself (from `.python-version`) and the virtualenv.
+uv = "0.13.13"
+
+[tasks.setup]
+description = "Install dependencies into .venv"
+run = "uv sync"
+
+[tasks.lint]
+description = "Lint and check formatting"
+run = ["uv run ruff check src", "uv run ruff format --check src"]
+
+[tasks.format]
+description = "Format and apply lint fixes"
+run = ["uv run ruff format src", "uv run ruff check --fix src"]
+
+[tasks.typecheck]
+description = "Type-check with ty"
+run = "uv run ty check"
+
+[tasks.test]
+description = "Run unit tests"
+run = "uv run pytest -q"
+
+[tasks.check]
+description = "Run every check CI runs"
+depends = ["lint", "typecheck", "test"]
+
+[tasks.build]
+description = "Build the wheel and sdist into dist/"
+run = "uv build"
+
+[tasks.disc]
+description = "Build every scenario's disc and play it headless (needs indigo.toml)"
+run = "uv run indigo check"
+
+[tasks.blank]
+description = "Build every scenario's blank disc: no EXE or overlays, `indigo fill` adds them"
+run = "uv run indigo disc --blank"
+
+[tasks.play]
+description = "Play a level, rebuilt on every save: mise play <level>"
+run = "uv run indigo play {{arg(name='level', default='playground')}} --watch"
+
+[tasks.blender]
+description = "Open a level in Blender: mise blender <level>"
+run = "uv run indigo edit {{arg(name='level', default='playground')}}"

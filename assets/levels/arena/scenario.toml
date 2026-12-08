@@ -1,0 +1,9 @@
+what = "a Blender scene: gems, drawn-only arch, ramp to a ledge, hazard pool, movers, path enemy"
+frames = 500
+# run forward (+x) over the gems, through the arch, up the ramp onto the ledge
+script = [[40, "up", 285]]
+end_z = "Ledge.top"
+
+[check]
+gems = 31 # 1 + 5 + 25
+x_between = ["Ledge.min", "Ledge.max"]

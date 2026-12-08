@@ -1,0 +1,135 @@
+"""``indigo edit`` / ``indigo play``: the edit loop for an asset level.
+
+``edit`` opens the level's glTF in Blender with an "Export to indigo"
+operator that writes it back with the right settings (``blender/edit.py``);
+a level that does not exist yet starts from a ground plane and a spawn point.
+``play`` builds the level's disc and runs it in the native build, windowed,
+from the spawn point; ``--watch`` rebuilds and relaunches whenever a file of
+the level (or an engine texture) changes.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from indigo import assets, config, run, scenario
+from indigo.binio import FormatError
+from indigo.scenarios import data
+
+BLENDER_APP = Path("/Applications/Blender.app/Contents/MacOS/Blender")
+EDIT_SCRIPT = Path(__file__).parent / "blender/edit.py"
+POLL_S = 0.5
+
+
+def level_dir(level: str) -> Path:
+    """A level name (``assets/levels/<name>``) or a directory."""
+    p = Path(level)
+    return p.resolve() if p.is_dir() or os.sep in level else assets.level_dir(level)
+
+
+def blender() -> str:
+    """Blender's executable: ``$BLENDER``, ``blender`` on PATH or the macOS app."""
+    found = os.environ.get("BLENDER") or shutil.which("blender")
+    if found:
+        return found
+    if BLENDER_APP.is_file():
+        return str(BLENDER_APP)
+    sys.exit("indigo edit: Blender not found (install it, or set BLENDER=/path/to/blender)")
+
+
+def scene_file(target: str) -> Path:
+    """The glTF ``indigo edit`` opens: a .gltf path, a directory's one .gltf
+    (``level.gltf`` when it has none yet) or a level name."""
+    p = Path(target)
+    if p.suffix == ".gltf":
+        return p.resolve()
+    d = level_dir(target)
+    found = sorted(d.glob("*.gltf")) if d.is_dir() else []
+    if len(found) > 1:
+        sys.exit(f"indigo edit: {d} holds several .gltf files; name one")
+    return found[0] if found else d / "level.gltf"
+
+
+def edit(level: str) -> None:
+    scene = scene_file(level)
+    d = scene.parent
+    if not scene.is_file():
+        print(f"indigo edit: {scene} does not exist yet: starting a new level")
+        d.mkdir(parents=True, exist_ok=True)
+        toml = d / "scenario.toml"
+        if not toml.is_file():
+            toml.write_text(f'what = "{d.name}"\n')
+    subprocess.run([blender(), "--python", str(EDIT_SCRIPT), "--", str(scene)], check=False)
+
+
+def _build(d: Path, out: Path) -> tuple[Path, int] | None:
+    """The level's disc (.cue) and level id, or None (reported) if it does
+    not build."""
+    try:
+        sc = data.load(d)
+        cue = scenario.write_disc(
+            d.name, sc, scenario.default_exe(), scenario.default_overlays(), out
+        )
+    except FormatError as e:
+        print(f"indigo play: {d.name} does not build: {e}", flush=True)
+        return None
+    return cue, json.loads((out / "scenario.json").read_text())["level_id"]
+
+
+def _launch(cue: Path, level_id: int, args: list[str]) -> subprocess.Popen:
+    cmd = [str(run.binary()), "--disc", str(cue), "--set", f"debug.start.level={level_id}",
+           "--set", "debug.start.direct=true", *args]  # fmt: skip
+    return subprocess.Popen(cmd)
+
+
+def _stamp(dirs: list[Path]) -> dict[Path, float]:
+    out = {}
+    for d in dirs:
+        for f in d.rglob("*"):
+            try:
+                if f.is_file():
+                    out[f] = f.stat().st_mtime
+            except FileNotFoundError:  # a temporary file (Blender's save) went away
+                pass
+    return out
+
+
+def play(level: str, watch: bool, args: list[str]) -> None:
+    d = level_dir(level)
+    if not (d / "level.gltf").is_file():
+        sys.exit(f"indigo play: no {d / 'level.gltf'} (create it with `indigo edit`)")
+    if not run.binary().is_file():
+        sys.exit(f"indigo play: {run.binary()} missing (set the native input: see indigo.config)")
+    out = config.build_dir() / "play" / d.name
+    built = _build(d, out)
+    if not watch:
+        if built is None:
+            sys.exit(1)
+        sys.exit(_launch(*built, args).wait())
+    watched = [d, assets.root() / "textures"]
+    proc = _launch(*built, args) if built else None
+    seen = _stamp(watched)
+    print(f"indigo play: watching {d} (Ctrl-C to stop)", flush=True)
+    try:
+        while True:
+            time.sleep(POLL_S)
+            now = _stamp(watched)
+            if now == seen:
+                continue
+            time.sleep(POLL_S)  # let the exporter finish writing
+            seen = _stamp(watched)
+            print("indigo play: changed, rebuilding", flush=True)
+            if proc and proc.poll() is None:
+                proc.terminate()
+                proc.wait()
+            built = _build(d, out)
+            proc = _launch(*built, args) if built else None
+    except KeyboardInterrupt:
+        if proc and proc.poll() is None:
+            proc.terminate()

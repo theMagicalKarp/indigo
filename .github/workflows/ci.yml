@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.5.0
+      - run: mise run check
+
+  disc:
+    # Blank discs only: indigo's data with zeros where the EXE and overlays go,
+    # so nothing copyrighted is built or uploaded. `indigo fill` completes them.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.5.0
+      - run: mise run blank
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: indigo-discs
+          path: |
+            build/disc/*/synthetic.cue
+            build/disc/*/synthetic.bin
+            build/disc/*/scenario.json
+          if-no-files-found: error

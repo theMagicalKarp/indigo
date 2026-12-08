@@ -1,0 +1,54 @@
+[project]
+name = "indigo"
+version = "0.1.0"
+description = "Original glTF level and model assets for the open-spyro engine."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "assets/LICENSE"]
+requires-python = ">=3.15"
+dependencies = [
+    "typer>=0.29",
+]
+
+[project.scripts]
+indigo = "indigo.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "ruff>=0.17",
+    "ty==1.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/indigo"]
+# Tests live beside the code they test (Go style) and stay out of the wheel.
+exclude = ["*_test.py"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.per-file-target-version]
+# Blender scripts run on Blender's bundled Python (3.11), not the package's.
+"src/indigo/blender/*.py" = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# B008: typer uses `typer.Option(...)` / `typer.Argument(...)` as default values.
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["src"]
+python_files = ["*_test.py"]
+
+[tool.ty.environment]
+root = ["./src"]
+
+[tool.ty.src]
+# Blender scripts run inside Blender (bpy), not under the package's Python.
+exclude = ["src/indigo/blender"]
