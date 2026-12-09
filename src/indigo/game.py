@@ -149,21 +149,23 @@ def data_slot(level_id: int) -> int:
     return 10 + 2 * level_index(level_id)
 
 
-# The retail files a disc carries but indigo never ships. open-spyro's build is
-# byte-for-byte matching, so their sizes are fixed: a blank disc (``indigo disc
-# --blank``) reserves exactly these many zero bytes, and ``indigo fill`` writes
-# your own build into them.
-EXE_SIZE = 417792  # SCUS_942.28
-# Each level's overlay (level_<index>_<name>.ovl), by level index.
-OVERLAY_SIZES: tuple[int, ...] = (
-    57344, 65536, 45056, 63488, 40960, 43008, 75776, 77824, 71680, 49152,
-    51200, 38912, 81920, 79872, 73728, 65536, 53248, 40960, 67584, 53248,
-    51200, 61440, 65536, 40960, 71680, 55296, 53248, 61440, 49152, 40960,
-    47104, 57344, 47104, 45056, 49152,
-)  # fmt: skip
+LEVEL_COUNT = 35
+
+
+def overlay_slot(index: int) -> int:
+    """WAD slot of level index ``index``'s overlay."""
+    return 9 + 2 * index
+
+
+def level_index_of_slot(slot: int) -> int | None:
+    """The level index whose data is WAD slot ``slot``, or None (not a level data slot)."""
+    index, odd = divmod(slot - 10, 2)
+    return index if slot >= 10 and not odd and index < LEVEL_COUNT else None
+
 
 # Frames per player animation id: g_abSpyroAnimDescTable's count + 1
-# (``geom.player.frame_counts`` reads it from an EXE, to check this).
+# (``geom.player.frame_counts`` reads it from a native run's RAM dump, which
+# ``indigo check`` compares with this).
 PLAYER_ANIM_FRAMES: tuple[int, ...] = (
     23, 21, 21, 16, 16, 13, 25, 10, 34, 11, 21, 21, 22, 13, 28, 29, 11, 17, 19, 44, 18, 13, 21,
     41, 18, 18, 12, 27, 39, 20, 27, 26, 36, 11, 11, 11, 13, 28, 43, 20, 29, 37, 29, 29, 29, 13,

@@ -18,8 +18,8 @@ jobs:
       - run: mise run check
 
   disc:
-    # Blank discs only: indigo's data with zeros where the EXE and overlays go,
-    # so nothing copyrighted is built or uploaded. `indigo fill` completes them.
+    # Blank discs: indigo's assets only, no EXE or overlays, so nothing
+    # copyrighted is built or uploaded. open-spyro's native build plays them.
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -33,11 +33,11 @@ description = "Build the wheel and sdist into dist/"
 run = "uv build"
 
 [tasks.disc]
-description = "Build every scenario's disc and play it headless (needs indigo.toml)"
+description = "Build every scenario's blank disc and play it headless (needs native)"
 run = "uv run indigo check"
 
 [tasks.blank]
-description = "Build every scenario's blank disc: no EXE or overlays, `indigo fill` adds them"
+description = "Build every scenario's blank disc: assets only, for the native build"
 run = "uv run indigo disc --blank"
 
 [tasks.play]

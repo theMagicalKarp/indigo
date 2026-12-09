@@ -10,8 +10,8 @@ Everything in the result is generated: world mesh, collision, texture pages
 and records, sky, sound samples, the runtime archive (spawn point and the
 engine's texture words), the player's model with every animation the EXE's
 descriptor table names (``game.PLAYER_ANIM_FRAMES``), and crude versions of
-the resident models. Only the host level's overlay (its actor code, chosen by
-``level_id``) and the EXE come from open-spyro's build, and the disc adds them.
+the resident models. The game's code, including the host level's overlay
+(its actor code, chosen by ``level_id``), comes from open-spyro's build.
 
 Rendered and collision geometry come from the same calls, so what is drawn
 is what the player stands on.

@@ -22,23 +22,32 @@ from indigo.geom import player as geom_player
 T_ADDR = 0x80010000
 
 
-def fake_exe(frames: list[int]) -> bytes:
-    """A PS-X EXE whose only content is the player-animation descriptor table."""
-    at = geom_player.DESC_ADDR - T_ADDR
-    body = bytearray(at + 4 * geom_player.ANIM_COUNT)
-    for k, n in enumerate(frames):
-        body[at + 4 * k + geom_player.DESC_FRAMES] = n
+def fake_exe(frames: list[int] | None = None) -> bytes:
+    """A PS-X EXE: the header and one sector of zeros, or (``frames``) only the
+    player-animation descriptor table."""
+    body = bytearray(SECTOR)
+    if frames is not None:
+        at = geom_player.DESC_ADDR - T_ADDR
+        body = bytearray(at + 4 * geom_player.ANIM_COUNT)
+        for k, n in enumerate(frames):
+            body[at + 4 * k + geom_player.DESC_FRAMES] = n
     head = bytearray(SECTOR)
     head[:8] = b"PS-X EXE"
     struct.pack_into("<II", head, 0x18, T_ADDR, len(body))
     return bytes(head + body)
 
 
+def fake_ram(frames: list[int]) -> bytes:
+    """A main RAM dump whose only content is the player-animation descriptor table."""
+    ram = bytearray(0x200000)
+    at = geom_player.DESC_ADDR & 0x1FFFFF
+    for k, n in enumerate(frames):
+        ram[at + 4 * k + geom_player.DESC_FRAMES] = n
+    return bytes(ram)
+
+
 FRAMES = [3 + k % 7 for k in range(geom_player.ANIM_COUNT)]
-EXE = fake_exe(FRAMES)
-
-
-# ---- world bundle ------------------------------------------------------------
+EXE = fake_exe()
 
 
 def sample_floor() -> collision.Collision:

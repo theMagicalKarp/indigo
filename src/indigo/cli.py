@@ -17,8 +17,12 @@ app = typer.Typer(
 
 @app.callback()
 def inputs(
-    exe: Annotated[Path | None, typer.Option(help="the open-spyro EXE, SCUS_942.28")] = None,
-    overlays: Annotated[Path | None, typer.Option(help="overlay .ovl directory")] = None,
+    exe: Annotated[
+        Path | None, typer.Option(help="the open-spyro EXE, SCUS_942.28 (emulator discs)")
+    ] = None,
+    overlays: Annotated[
+        Path | None, typer.Option(help="overlay .ovl directory (emulator discs)")
+    ] = None,
     native: Annotated[Path | None, typer.Option(help="native game binary")] = None,
 ) -> None:
     """Inputs not given here come from INDIGO_<NAME> or indigo.toml (see indigo.example.toml)."""
@@ -37,18 +41,16 @@ def disc_cmd(
     ] = None,
     blank: Annotated[
         bool,
-        typer.Option(
-            "--blank", help="zeros where the EXE and overlays go (no inputs; see `indigo fill`)"
-        ),
+        typer.Option("--blank", help="blank discs even when exe and overlays are set"),
     ] = False,
 ) -> None:
-    """Build each scenario's synthetic disc (build/disc/<scenario>/synthetic.cue)."""
+    """Build each scenario's disc (build/disc/<scenario>/synthetic.cue): blank (assets
+    only, for the native build), or for emulators when exe and overlays are set."""
     from indigo import scenario
 
-    exe = None if blank else scenario.default_exe()
-    overlays = None if blank else scenario.default_overlays()
+    emulator = scenario.emulator_inputs(blank)
     for name in scenarios or list(scenario.scenarios_or_exit()):
-        cue = scenario.build_disc(name, exe, overlays, scenario.out_root() / name)
+        cue = scenario.build_disc(name, emulator, scenario.out_root() / name)
         print(f"indigo disc: {cue}")
 
 
@@ -56,12 +58,12 @@ def disc_cmd(
 def fill_cmd(
     cues: Annotated[list[Path], typer.Argument(help="blank discs (.cue) to fill, in place")],
 ) -> None:
-    """Write your open-spyro EXE and overlays into blank discs (from `indigo disc --blank`)."""
-    from indigo import iso, scenario
+    """Rebuild blank discs as emulator discs, with your open-spyro EXE and overlays."""
+    from indigo import config, iso, scenario
     from indigo.binio import FormatError
 
-    exe = scenario.exe_bytes(scenario.default_exe())
-    overlays = scenario.default_overlays()
+    exe = scenario.exe_bytes(config.resolve("exe"))
+    overlays = config.resolve("overlays")
     for cue in cues:
         try:
             iso.fill(cue, exe, lambda index: scenario.overlay_bytes(overlays, index))
@@ -76,10 +78,10 @@ def check_cmd(
         list[str] | None, typer.Argument(help="scenario levels (default: all)")
     ] = None,
 ) -> None:
-    """Build each scenario's disc and play it headless; fail unless it plays."""
+    """Build each scenario's blank disc and play it headless; fail unless it plays."""
     from indigo import scenario
 
-    scenario.check(scenarios or [], scenario.default_exe(), scenario.default_overlays())
+    scenario.check(scenarios or [])
 
 
 @app.command("edit")

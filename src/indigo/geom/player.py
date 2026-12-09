@@ -109,17 +109,27 @@ DESC_ADDR = 0x8006C4A0  # g_abSpyroAnimDescTable
 DESC_FRAMES = 2  # SPYRO_ANIM_DESC_FRAMES
 
 
-def frame_counts(exe: bytes) -> list[int]:
-    """Frames per animation id from the EXE's ``g_abSpyroAnimDescTable``.
+def frame_counts(ram: bytes) -> list[int]:
+    """Frames per animation id from ``g_abSpyroAnimDescTable`` in a main RAM
+    dump (a native run's ``--ram-dump``).
 
     The table's count is the last frame index the state machine plays; the
     disc's animations carry that many frames or one more (the loop's closing
     frame), so every animation gets count + 1.
     """
+    return _frame_counts_at(ram, DESC_ADDR & 0x1FFFFF, "RAM dump")
+
+
+def exe_frame_counts(exe: bytes) -> list[int]:
+    """``frame_counts`` from an open-spyro EXE's ``g_abSpyroAnimDescTable``."""
     expect(exe[:8] == b"PS-X EXE", "not a PS-X EXE")
     t_addr = int.from_bytes(exe[0x18:0x1C], "little")
-    at = 0x800 + DESC_ADDR - t_addr
-    return [exe[at + 4 * k + DESC_FRAMES] + 1 for k in range(ANIM_COUNT)]
+    return _frame_counts_at(exe, 0x800 + DESC_ADDR - t_addr, "EXE")
+
+
+def _frame_counts_at(data: bytes, at: int, what: str) -> list[int]:
+    expect(0 <= at and len(data) >= at + 4 * ANIM_COUNT, f"{what} too short")
+    return [data[at + 4 * k + DESC_FRAMES] + 1 for k in range(ANIM_COUNT)]
 
 
 def resident_model(texture: mesh.FaceTexture, counts: list[int]) -> model.Model:
