@@ -9,8 +9,10 @@ runs through a level without proprietary data.
 indigo check        # build each scenario's disc and play it headless
 ```
 
-The EXE, overlays and native binary come from open-spyro (`make build`,
-`make native`); see the README for pointing indigo at them.
+The native binary comes from open-spyro (`make native`); it carries the
+game's code and data, so the disc holds only indigo's assets. Emulator discs
+also need open-spyro's EXE and overlays (`make build`). See the README for
+pointing indigo at them.
 
 Everything lives in the `indigo` package (`src/indigo/`):
 
@@ -25,44 +27,47 @@ Everything lives in the `indigo` package (`src/indigo/`):
 - **glTF importer** (`gltf.py`, `gltf_import.py`, `png.py`): a glTF scene
   (e.g. exported from Blender) as builder calls, see below.
 - **Scenario levels** (`scenarios/`): builder scripts, one per level.
-- **Disc assembler** (`iso.py`): the built EXE, a WAD.WAD and SYSTEM.CNF as an
-  ISO 9660 `.cue/.bin`.
+- **Disc assembler** (`iso.py`): a WAD.WAD (plus, for emulators, the built EXE
+  and SYSTEM.CNF) as an ISO 9660 `.cue/.bin`.
 
 ## Scenario discs
 
 ```sh
 indigo disc [testbed0 ...]    # build/disc/<scenario>/synthetic.cue
 indigo check [testbed0 ...]   # build + play; exit 1 unless each plays
-indigo disc --blank           # the same discs without the EXE and overlays
-indigo fill build/disc/*/synthetic.cue   # write yours into blank discs
+indigo disc --blank           # blank discs even with exe and overlays set
+indigo --exe ... --overlays ... fill build/disc/*/synthetic.cue   # emulator discs
 ```
 
-A scenario's disc holds only what the direct boot reads: the
-`SCUS_942.28` (the `exe` input), the host level's overlay (from the
-`overlays` input), a generated `pete` (WAD slot 8) and the scenario's
-generated level data slot. WAD.WAD sits at LBA 37 (hardcoded in the EXE); no
-XA music (its LBAs are hardcoded past the end of the image; the native build
-ends the stream silently). A full disc is a temporary build product, never a
-release: it contains the game's executable and overlays, which open-spyro
-rebuilds byte-identical to the retail ones.
+A scenario's disc holds only what the direct boot reads: a generated `pete`
+(WAD slot 8) and the scenario's generated level data slot. WAD.WAD sits at
+LBA 37 (hardcoded in the EXE); no XA music (its LBAs are hardcoded past the
+end of the image; the native build ends the stream silently). That is a
+**blank disc**: no `SCUS_942.28`, no `SYSTEM.CNF` and empty overlay slots, so
+it holds only indigo's own data. The native build carries the game's code and
+its EXE and overlay data, reads the disc by LBA only and ignores the overlay
+slots, so it plays a blank disc as is. CI builds these and the release
+workflow (on a `v*` tag) attaches them to the GitHub release.
 
-A **blank disc** (`indigo disc --blank`) is the same image with zeros in their
-place, so it holds only indigo's own data; CI builds these and the release
-workflow (on a `v*` tag) attaches them to the GitHub release. Its layout needs
-no inputs: the EXE's and each overlay's size, and the player's animation frame
-counts the level data is built with, are constants in `game.py`.
-`indigo fill` writes your EXE and overlays into a blank disc, in place, after
-checking their sizes (and the EXE's frame counts) match; the result is
-byte-identical to `indigo disc` with the same inputs. A different open-spyro
-build (other sizes or frame counts) needs those constants updated.
+An **emulator disc** also carries open-spyro's `SCUS_942.28` (the `exe`
+input), a `SYSTEM.CNF` that boots it, and each level's overlay in the slot
+before its data slot (from the `overlays` input). `indigo disc` builds these
+when `exe` and `overlays` are set (`--blank` overrides); `indigo fill`
+rebuilds a blank disc into one, byte-identical to `indigo disc` with the same
+inputs. The layout follows the inputs' sizes, so any open-spyro build fits;
+fill fails only on a missing or malformed input. An emulator disc contains
+the game's executable and overlays, which open-spyro rebuilds byte-identical
+to the retail ones: it is a local build product, never a release.
 
 `indigo check` boots each disc headless and deterministic straight into the
 level (`debug.start.direct`), plays the scenario's input script (Testbed 0:
 the default script — jump, glide, run, charge, flame, turn — for 700
 VSyncs) and fails, naming the scenario, if the run crashes or hangs, never
 reaches gameplay, ends outside it, the player does not end standing at the
-scenario's height (default: the floor it spawned on), or the scenario's own
-check fails (gems collected, health lost, a wall not passed, ...). `vram.bmp` (VRAM), `capture.bmp`
+scenario's height (default: the floor it spawned on), the scenario's own
+check fails (gems collected, health lost, a wall not passed, ...), or the
+native build's player animation frame counts (read from the run's RAM dump)
+differ from `game.PLAYER_ANIM_FRAMES`, which the level data is built with. `vram.bmp` (VRAM), `capture.bmp`
 (the displayed frame), per-25-VSync shots, RAM dumps and the log stay in the
 output directory. CI runs it in the native jobs on macOS and Linux and
 uploads the screenshots. The same run is bit-identical on both (game RAM; a
@@ -145,7 +150,7 @@ tone samples (sound ids 0..79 map to them), the runtime archive (spawn point,
 texture words, dynamic-pool room; no actors), and `pete`: the player
 (`assets/models/player/player.gltf` via `src/indigo/player_asset.py`; a box
 player from `geom/player.py` when the asset is absent) carrying all 46
-animations with the frame counts the EXE's `g_abSpyroAnimDescTable` gives
+animations with the frame counts the game's `g_abSpyroAnimDescTable` gives
 (+1, as the engine expects; `game.PLAYER_ANIM_FRAMES`), so the level's animation stream is empty, plus a
 model in every resident slot the code uses (`assets/models/resident`
 via `src/indigo/resident_assets.py`, an octahedron where a slot has no asset). `pete` may not grow

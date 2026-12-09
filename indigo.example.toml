@@ -2,6 +2,7 @@
 # Every key can also be passed as a command-line option or an INDIGO_<KEY>
 # environment variable, which win over this file.
 
-exe = "path/to/SCUS_942.28"       # the open-spyro EXE (make build)
-overlays = "path/to/overlays"     # directory of <name>.ovl overlay files (make build)
-# native = "path/to/native-binary" # open-spyro's native build (check, play)
+native = "path/to/native-binary"   # open-spyro's native build (check, play; make native)
+# Emulator discs only (indigo disc, indigo fill); without them discs are blank.
+# exe = "path/to/SCUS_942.28"     # the open-spyro EXE (make build)
+# overlays = "path/to/overlays"   # directory of <name>.ovl overlay files (make build)

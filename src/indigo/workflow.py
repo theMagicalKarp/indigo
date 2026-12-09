@@ -73,9 +73,7 @@ def _build(d: Path, out: Path) -> tuple[Path, int] | None:
     not build."""
     try:
         sc = data.load(d)
-        cue = scenario.write_disc(
-            d.name, sc, scenario.default_exe(), scenario.default_overlays(), out
-        )
+        cue = scenario.write_disc(d.name, sc, None, out)
     except FormatError as e:
         print(f"indigo play: {d.name} does not build: {e}", flush=True)
         return None

@@ -1,17 +1,20 @@
 """``indigo disc`` / ``indigo check``: build a scenario's synthetic disc and play it.
 
 A scenario (``synth.scenarios``) is a builder script for one level. Its disc
-holds only what the direct boot reads: ``pete`` (slot 8), the host level's
-overlay (``--overlays``, ``indigo.config``) and the scenario's data slot, plus
-the EXE (``--exe``). Nothing comes from the original disc. A blank disc has
-zeros where the EXE and overlays go (``fill`` writes them in later), so it
-carries nothing but indigo's own data.
+holds only what the direct boot reads: ``pete`` (slot 8) and the scenario's
+data slot. Nothing comes from the original disc. That is a blank disc: no EXE
+and empty overlay slots, so it carries nothing but indigo's own data, and the
+native build (which carries the game's code and data) plays it as is. An
+emulator disc also carries open-spyro's EXE and each level's overlay (the
+``exe`` and ``overlays`` inputs, ``indigo.config``), laid out for their sizes.
 
 ``check`` boots the disc headless and deterministic straight into the level,
 plays ``run.SCRIPT`` (jump, glide, run, charge, flame, turn) and passes when
 the level reached gameplay, the run neither crashed nor hung, it ends in
-gameplay and the player ends standing on the floor it spawned on. Screenshots and
-RAM dumps stay in the output directory.
+gameplay and the player ends standing on the floor it spawned on, and the native
+build's player animation frame counts are the ones the level data was built
+with (``game.PLAYER_ANIM_FRAMES``). Screenshots and RAM dumps stay in the
+output directory.
 """
 
 from __future__ import annotations
@@ -29,12 +32,18 @@ from indigo.scenarios import Scenario, registry
 GROUND_SLACK = 64  # world units the player's final height may differ from the spawn height
 
 
-def default_exe() -> Path:
-    return config.resolve("exe")
+Emulator = tuple[Path, Path]  # the exe and overlays inputs
 
 
-def default_overlays() -> Path:
-    return config.resolve("overlays")
+def emulator_inputs(blank: bool = False) -> Emulator | None:
+    """The exe and overlays inputs, or None (blank discs) if neither is set
+    or ``blank``; exits if only one is."""
+    if blank:
+        return None
+    exe, overlays = config.optional("exe"), config.optional("overlays")
+    if exe is None and overlays is None:
+        return None
+    return config.resolve("exe"), config.resolve("overlays")
 
 
 def out_root() -> Path:
@@ -58,30 +67,27 @@ def _need(path: Path, hint: str) -> bytes:
     return path.read_bytes()
 
 
-def exe_bytes(exe: Path | None) -> bytes:
-    """The EXE input, or (None) zeros the size of open-spyro's."""
-    if exe is None:
-        return bytes(game.EXE_SIZE)
+def exe_bytes(exe: Path) -> bytes:
     data = _need(exe, "the --exe input")
-    if geom_player.frame_counts(data) != list(game.PLAYER_ANIM_FRAMES):
+    if data[:8] != b"PS-X EXE":
+        sys.exit(f"indigo: {exe}: not a PS-X EXE (the --exe input)")
+    if geom_player.exe_frame_counts(data) != list(game.PLAYER_ANIM_FRAMES):
         sys.exit(f"indigo: {exe}: player animation frame counts differ from game.py's")
     return data
 
 
-def overlay_bytes(overlays: Path | None, index: int) -> bytes:
-    """Level index ``index``'s overlay, or (None) zeros the size of open-spyro's."""
-    if overlays is None:
-        return bytes(game.OVERLAY_SIZES[index])
+def overlay_bytes(overlays: Path, index: int) -> bytes:
+    """Level index ``index``'s overlay."""
     return overlay_file(overlays, index).read_bytes()
 
 
-def build_disc(name: str, exe: Path | None, overlays: Path | None, out_dir: Path) -> Path:
-    """Write the scenario's disc to ``out_dir`` (blank where ``exe`` / ``overlays``
-    are None); returns its .cue."""
+def build_disc(name: str, emulator: Emulator | None, out_dir: Path) -> Path:
+    """Write the scenario's disc to ``out_dir`` (blank, or with ``emulator``'s
+    EXE and overlays); returns its .cue."""
     scenarios = scenarios_or_exit()
     if name not in scenarios:
         sys.exit(f"indigo: unknown scenario {name!r}; known: {', '.join(scenarios)}")
-    return write_disc(name, scenarios[name], exe, overlays, out_dir)
+    return write_disc(name, scenarios[name], emulator, out_dir)
 
 
 def scenarios_or_exit() -> dict[str, Scenario]:
@@ -92,20 +98,21 @@ def scenarios_or_exit() -> dict[str, Scenario]:
         sys.exit(f"indigo: {e}")
 
 
-def write_disc(
-    name: str, sc: Scenario, exe: Path | None, overlays: Path | None, out_dir: Path
-) -> Path:
-    """Write scenario ``sc``'s disc to ``out_dir`` (blank where ``exe`` /
-    ``overlays`` are None); returns its .cue."""
-    exe_data = exe_bytes(exe)
+def write_disc(name: str, sc: Scenario, emulator: Emulator | None, out_dir: Path) -> Path:
+    """Write scenario ``sc``'s disc to ``out_dir`` (blank, or with ``emulator``'s
+    EXE and overlays); returns its .cue."""
     built = sc.build().build()
     slots = {game.PETE_SLOT: pete.encode(built.pete)}
     for b in [built] + [more().build() for more in sc.more_levels]:
         slot = game.data_slot(b.level_id)
         expect(slot not in slots, f"two levels with id {b.level_id}")
-        slots[slot - 1] = overlay_bytes(overlays, game.level_index(b.level_id))
         slots[slot] = level.encode(b.slot)
-    cue = iso.write(exe_data, iso.wad(slots), out_dir)
+    if emulator is None:
+        cue = iso.write(None, iso.wad(slots), out_dir)
+    else:
+        exe, overlays = emulator
+        full = iso.with_overlays(slots, lambda index: overlay_bytes(overlays, index))
+        cue = iso.write(exe_bytes(exe), iso.wad(full), out_dir)
     (out_dir / "scenario.json").write_text(
         json.dumps(
             {"scenario": name, "level_id": built.level_id, "spawn": built.slot.archive.spawn.pos}
@@ -153,17 +160,33 @@ def player_strip() -> None:
     print(f"indigo: the player's actions ({', '.join(shown)}): {out}")
 
 
-def check(names: list[str], exe: Path, overlays: Path) -> None:
+def frame_problems(r: RunResult) -> list[str]:
+    """The native build's player animation frame counts (from the run's RAM)
+    against the ones the level data was built with."""
+    if not r.ram:
+        return []
+    got = geom_player.frame_counts(r.ram)
+    if got == list(game.PLAYER_ANIM_FRAMES):
+        return []
+    diff = [k for k, (a, b) in enumerate(zip(got, game.PLAYER_ANIM_FRAMES, strict=True)) if a != b]
+    return [
+        f"the native build's player animation frame counts differ from game.py's "
+        f"(animation ids {diff}): update game.PLAYER_ANIM_FRAMES"
+    ]
+
+
+def check(names: list[str]) -> None:
+    """Build each scenario's blank disc and play it in the native build."""
     player_strip()
     failed = []
     scenarios = scenarios_or_exit()
     for name in names or list(scenarios):
         out = out_root() / name
-        cue = build_disc(name, exe, overlays, out)
+        cue = build_disc(name, None, out)
         meta = json.loads((out / "scenario.json").read_text())
         sc = scenarios[name]
         r = run_level(cue, meta["level_id"], out, sc.frames, sc.script)
-        problems = verdict(r, sc.end_height(meta["spawn"][2]))
+        problems = verdict(r, sc.end_height(meta["spawn"][2])) + frame_problems(r)
         if sc.check and r.ram:
             problems += sc.check(r)
         state_names = player_state_names()

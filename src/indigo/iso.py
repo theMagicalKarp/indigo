@@ -1,11 +1,11 @@
-"""Disc assembler: the repo-built EXE, a synthetic WAD.WAD and SYSTEM.CNF as a .cue/.bin.
+"""Disc assembler: a WAD.WAD (plus, for emulators, the EXE and SYSTEM.CNF) as a .cue/.bin.
 
 The image is a minimal ISO 9660 volume in raw MODE2/2352 sectors (one data
 track, like the real disc), with the layout the game hardcodes:
 
     LBA 16      primary volume descriptor, 17 terminator
     LBA 18, 19  L / M path tables (the root directory only)
-    LBA 20      root directory: SYSTEM.CNF, WAD.WAD, SCUS_942.28
+    LBA 20      root directory: WAD.WAD (and SYSTEM.CNF, SCUS_942.28)
     LBA 21      SYSTEM.CNF
     LBA 37      WAD.WAD (``LoadAssetDirectoryFromCd`` reads its TOC at 0x25)
     then        SCUS_942.28
@@ -13,8 +13,10 @@ track, like the real disc), with the layout the game hardcodes:
 No XA music files: their LBAs are hardcoded past the end of this image, and
 the native build's libcd ends a stream that reads past the end silently.
 
-A blank image has zeros in place of the EXE and the overlays (their sizes in
-``game``); ``fill`` writes a build of them into it, in place.
+A blank image (``exe`` None) has no SCUS_942.28 and no SYSTEM.CNF: the native
+build carries the game's code and data, and reads the disc by LBA only. An
+emulator boots SYSTEM.CNF's EXE, so its image carries both; ``fill`` rebuilds
+a blank image into one, laid out for the EXE and overlays it is given.
 
 WAD.WAD is a table-of-contents sector (256 x (offset, size)) followed by the
 slots it lists, sector-aligned, in slot order; absent slots are (0, 0).
@@ -23,10 +25,10 @@ slots it lists, sector-aligned, in slot order; absent slots are (0, 0).
 from __future__ import annotations
 
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from indigo import disc
+from indigo import disc, game
 from indigo.binio import SECTOR, align, expect, pad_to
 from indigo.disc import RAW, WAD_LBA, raw_sector
 
@@ -107,23 +109,20 @@ def _pvd(volume_sectors: int, root: bytes, path_table_size: int) -> bytes:
     return bytes(pvd)
 
 
-def image(exe: bytes, wad_data: bytes) -> list[bytes]:
-    """The volume's 2048-byte sectors (index = LBA); ``exe`` all zeros: blank."""
-    expect(exe[:8] == b"PS-X EXE" or not any(exe), "not a PS-X EXE")
+def image(exe: bytes | None, wad_data: bytes) -> list[bytes]:
+    """The volume's 2048-byte sectors (index = LBA); ``exe`` None: blank."""
+    expect(exe is None or exe[:8] == b"PS-X EXE", "not a PS-X EXE")
     expect(CNF_LBA + 1 <= WAD_LBA, "layout")
     exe_lba = WAD_LBA + align(len(wad_data), SECTOR) // SECTOR
-    total = exe_lba + align(len(exe), SECTOR) // SECTOR
+    total = exe_lba + (0 if exe is None else align(len(exe), SECTOR) // SECTOR)
 
     def entry(name: str, lba: int, size: int) -> bytes:
         return _record(name.encode() + b";1", lba, size, False)
 
-    root = (
-        _record(b"\0", ROOT_LBA, SECTOR, True)
-        + _record(b"\1", ROOT_LBA, SECTOR, True)
-        + entry("SCUS_942.28", exe_lba, len(exe))
-        + entry("SYSTEM.CNF", CNF_LBA, len(SYSTEM_CNF))
-        + entry("WAD.WAD", WAD_LBA, len(wad_data))
-    )
+    root = _record(b"\0", ROOT_LBA, SECTOR, True) + _record(b"\1", ROOT_LBA, SECTOR, True)
+    if exe is not None:
+        root += entry(EXE_NAME, exe_lba, len(exe)) + entry("SYSTEM.CNF", CNF_LBA, len(SYSTEM_CNF))
+    root += entry("WAD.WAD", WAD_LBA, len(wad_data))
     expect(len(root) <= SECTOR, "root directory overflows a sector")
     # one path table record: the root (name length 1, name 0, parent 1)
     path_l = bytes([1, 0]) + struct.pack("<IH", ROOT_LBA, 1) + b"\0\0"
@@ -136,15 +135,18 @@ def image(exe: bytes, wad_data: bytes) -> list[bytes]:
     sectors[PATH_L_LBA] = path_l.ljust(SECTOR, b"\0")
     sectors[PATH_M_LBA] = path_m.ljust(SECTOR, b"\0")
     sectors[ROOT_LBA] = root.ljust(SECTOR, b"\0")
-    sectors[CNF_LBA] = SYSTEM_CNF.ljust(SECTOR, b"\0")
-    for base, data in ((WAD_LBA, wad_data), (exe_lba, exe)):
+    placed = [(WAD_LBA, wad_data)]
+    if exe is not None:
+        sectors[CNF_LBA] = SYSTEM_CNF.ljust(SECTOR, b"\0")
+        placed.append((exe_lba, exe))
+    for base, data in placed:
         data = pad_to(data, SECTOR)
         for k in range(len(data) // SECTOR):
             sectors[base + k] = data[k * SECTOR : (k + 1) * SECTOR]
     return sectors
 
 
-def write(exe: bytes, wad_data: bytes, out_dir: Path, name: str = "synthetic") -> Path:
+def write(exe: bytes | None, wad_data: bytes, out_dir: Path, name: str = "synthetic") -> Path:
     """Write ``out_dir/name.cue`` + ``.bin``; returns the .cue."""
     out_dir.mkdir(parents=True, exist_ok=True)
     sectors = image(exe, wad_data)
@@ -176,32 +178,30 @@ def files(image: Path) -> dict[str, tuple[int, int]]:
     return out
 
 
-def overlay_slots(image: Path) -> dict[int, tuple[int, int]]:
-    """The WAD's overlay slots: level index -> (LBA, size). A level's overlay is
-    the slot before its data slot (``game.data_slot``), so the odd slots from 9."""
-    return {
-        (slot - 9) // 2: (WAD_LBA + off // SECTOR, size)
-        for slot, (off, size) in enumerate(disc.wad_toc(image))
-        if size and slot >= 9 and slot % 2
-    }
+def wad_of(image: Path) -> bytes:
+    """The image's WAD.WAD."""
+    lba, size = files(image)["WAD.WAD"]
+    return disc.read_sectors(image, lba, align(size, SECTOR) // SECTOR)[:size]
+
+
+def level_indices(slots: Mapping[int, bytes]) -> list[int]:
+    """The level indices whose data slots ``slots`` holds (``game.data_slot``)."""
+    return sorted(i for i in map(game.level_index_of_slot, slots) if i is not None)
+
+
+def with_overlays(slots: Mapping[int, bytes], overlay: Callable[[int], bytes]) -> dict[int, bytes]:
+    """``slots`` with each level's overlay slot (the one before its data slot)
+    set to ``overlay(level index)``."""
+    out = dict(slots)
+    for index in level_indices(slots):
+        out[game.overlay_slot(index)] = overlay(index)
+    return out
 
 
 def fill(cue: Path, exe: bytes, overlay: Callable[[int], bytes]) -> None:
-    """Write ``exe`` and each level index's ``overlay`` into the disc ``cue``
-    names, in place: the regions a blank disc reserves for them."""
+    """Rebuild the disc ``cue`` names as an emulator disc: its WAD's slots with
+    each level's ``overlay`` (by level index) and ``exe``, laid out for their
+    sizes. The result equals ``indigo disc`` with the same inputs."""
     image = disc.cue_bin(cue)
-    regions = [(EXE_NAME, *files(image)[EXE_NAME], exe)]
-    for index, (lba, size) in sorted(overlay_slots(image).items()):
-        regions.append((f"level {index}'s overlay", lba, size, overlay(index)))
-    for what, _, size, data in regions:
-        expect(
-            len(data) == size,
-            f"{cue}: {what} is {len(data)} bytes; the disc has room for {size} "
-            "(it was built for a different open-spyro build)",
-        )
-    with image.open("r+b") as f:
-        for _, lba, _, data in regions:
-            data = pad_to(data, SECTOR)
-            f.seek(lba * RAW)
-            for k in range(len(data) // SECTOR):
-                f.write(raw_sector(lba + k, data[k * SECTOR : (k + 1) * SECTOR]))
+    slots = wad_slots(wad_of(image))
+    write(exe, wad(with_overlays(slots, overlay)), cue.parent, cue.stem)

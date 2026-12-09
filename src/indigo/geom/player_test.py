@@ -2,11 +2,15 @@
 
 from indigo import mesh
 from indigo.geom import player as geom_player
-from indigo.synth_test import EXE, FRAMES
+from indigo.synth_test import FRAMES, fake_exe, fake_ram
 
 
 def test_frame_counts_from_descriptor_table() -> None:
-    assert geom_player.frame_counts(EXE) == [n + 1 for n in FRAMES]
+    assert geom_player.frame_counts(fake_ram(FRAMES)) == [n + 1 for n in FRAMES]
+
+
+def test_exe_frame_counts_from_descriptor_table() -> None:
+    assert geom_player.exe_frame_counts(fake_exe(FRAMES)) == [n + 1 for n in FRAMES]
 
 
 def test_box_player_frame_round_trips_to_its_vertices() -> None:
