@@ -84,6 +84,27 @@ def check_cmd(
     scenario.check(scenarios or [])
 
 
+@app.command("docs")
+def docs_cmd(
+    check: Annotated[
+        bool, typer.Option("--check", help="only report whether the tables are up to date")
+    ] = False,
+) -> None:
+    """Regenerate assets/README.md's reference tables from src/indigo/conventions.py."""
+    from indigo import assets, conventions
+
+    readme = assets.root() / "README.md"
+    text = readme.read_text()
+    new = conventions.update_readme(text)
+    if new == text:
+        print(f"indigo docs: {readme} is up to date")
+    elif check:
+        raise SystemExit(f"indigo docs: {readme} is stale: run `indigo docs`")
+    else:
+        readme.write_text(new)
+        print(f"indigo docs: updated {readme}")
+
+
 @app.command("edit")
 def edit_cmd(
     level: Annotated[

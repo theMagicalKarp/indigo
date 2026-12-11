@@ -35,6 +35,13 @@ the scene back to the same path with every setting the importer needs, so
 use it rather than Blender's own glTF export. Blender is found as `$BLENDER`,
 `blender` on the PATH or `/Applications/Blender.app`.
 
+The sidebar tab also edits the active object's **Role** and the active
+material's **Ground**, **Solid** and **Drawn** as dropdowns and checkboxes (they
+write the custom properties below), and **Check scene** lists custom
+properties the importer would reject or silently ignore: unknown keys, wrong
+types, values out of range, ground on a surface that is not solid. Export runs
+the same check and warns.
+
 `indigo play` builds the level's disc (`build/play/<name>/`) and runs the
 native build (the `native` input, see the README) windowed, straight into the level. With
 `--watch` it rebuilds and relaunches whenever a file of the level or an
@@ -58,15 +65,49 @@ origin lands at world (0x10000, 0x10000, 0x2000). Scene custom properties
 change the frame: `indigo_scale` (units per metre), `indigo_origin`
 ([x, y, z] world units).
 
+## Custom properties
+
+Every setting below is a Blender custom property. They live in the
+Properties editor, each under its own tab's **Custom Properties** panel:
+
+- **Scene**: the Scene tab (the cone and spheres icon).
+- **Object**: the Object tab (the orange square), for the active object.
+- **Material**: the Material tab (the red sphere), for the material in the
+  selected slot of the active object.
+
+To add one, click **New** in that panel (it adds a Float named `prop`), then
+its gear icon (Edit Property): set **Type**, **Property Name** and the value,
+and OK. Types in the tables below map to Blender's like this:
+
+| Table | Blender type |
+| --- | --- |
+| `int`, `float`, `bool`, `string` | Integer, Float, Boolean, String |
+| `int[3]`, `int[]` | Integer Array, **Array Length** 3 (or however many values) |
+| `names` | String, the names comma-separated (`Idle, Walk, Hit`) |
+| `string or int` | String or Integer |
+
+Blender's Python console is quicker for many: `C.object["indigo"] = "spawn"`,
+`C.object.active_material["indigo_trigger_data"] = [1, 0]`. Unknown keys on an
+actor are an error; elsewhere a mistyped key is silently ignored, so check
+the spelling (the sidebar's **Check scene**, above, catches both).
+
+The tables here are generated from `src/indigo/conventions.py`, which the
+importer reads too: change a property there and run `indigo docs` (a test fails
+while they disagree). Edit the prose around them by hand.
+
 ## Scene properties
 
-Set on the scene (Scene properties > Custom Properties):
-
-| Property | Meaning |
-| --- | --- |
-| `indigo_level` | the host level id, whose overlay runs the actors (default 10) |
-| `indigo_sky` | sky colour, `[r, g, b]` 0..255 |
-| `indigo_tex_flame`, `indigo_tex_shadow`, `indigo_tex_sprite` | PNGs (relative to the scene) replacing those engine textures in this level |
+<!-- BEGIN conventions:scene -->
+| Property | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `indigo_level` | int | `10` | the host level id, whose overlay runs the actors |
+| `indigo_sky` | int[3] | `[96, 128, 192]` | sky colour, `[r, g, b]` 0..255 |
+| `indigo_scale` | float | `1024` | world units per metre |
+| `indigo_origin` | int[3] | `[0x10000, 0x10000, 0x2000]` | where the scene's origin lands, `[x, y, z]` world units |
+| `indigo_tex_flame` | string |  | a PNG (relative to the scene) replacing the engine's flame texture in this level |
+| `indigo_tex_shadow` | string |  | a PNG (relative to the scene) replacing the engine's shadow texture in this level |
+| `indigo_tex_sprite` | string |  | a PNG (relative to the scene) replacing the engine's sprite texture in this level |
+<!-- END conventions:scene -->
 
 The player's skin is not per level: it comes only from
 `textures/engine/player.png`, because the player's model is shared by every level
@@ -77,23 +118,54 @@ and points at a fixed spot in VRAM.
 Each object's role comes from its custom property `indigo`, or failing that
 from its name (case-insensitive; Blender's `.001` suffixes are ignored):
 
+<!-- BEGIN conventions:roles -->
 | `indigo` | Name | Object | Becomes |
 | --- | --- | --- | --- |
-| (none) | | mesh | world geometry: drawn and solid |
-| `render` | `...-nocol` | mesh | drawn, not solid |
-| `collision` | `...-col` | mesh | solid, not drawn |
-| `model` | | mesh | an actor model (not world geometry), named by actors |
+| (none) | any other mesh | mesh | world geometry: drawn and solid |
+| `render` | `...-nocol`, `..._nocol` | mesh | drawn, not solid |
+| `collision` | `...-col`, `..._col` | mesh | solid, not drawn |
+| `model` |  | mesh | an actor model (not world geometry), named by actors |
 | `spawn` | `spawn...` | empty | the player's start, standing here facing the empty's +X |
-| `gem` | `gem...` | empty | a gem on the floor here; `value` 1, 2, 5, 10 or 25 |
-| `actor` | | empty | an actor (below) |
+| `gem` | `gem...` | empty | a gem on the floor here, worth its `value` |
+| `actor` |  | empty | an actor (below) |
 | `point` | any other empty | empty | a named place, for paths and `scenario.toml` |
+<!-- END conventions:roles -->
 
-**Actors**: `type` (the actor type id), facing the empty's +X. Record fields
-by name (`rot_z`, `update_dist`, `drop_kind`, ... `archive.ACTOR_BYTE_FIELDS`,
-plus `flags` and `ground_code`) override the type's defaults
-(`src/indigo/actor_kinds.py`); unknown names are an error. A path actor (type 114,
-the path enemy) takes `path`: a list of object names it walks between (or one
-comma-separated string). Otherwise `state` gives its state block as hex bytes.
+<!-- BEGIN conventions:object -->
+| Property | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `indigo` | string | its name | the object's role (below); one of `"render"`, `"collision"`, `"model"`, `"spawn"`, `"gem"`, `"actor"`, `"point"` |
+| `value` | int | `1` | on a `gem`: what it is worth; one of `1`, `2`, `5`, `10`, `25` |
+<!-- END conventions:object -->
+
+**Actors** face the empty's +X. Their properties:
+
+<!-- BEGIN conventions:actor -->
+| Property | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `type` | int |  | the actor type id (required) |
+| `model` | string |  | what the type draws with: a model asset (`actors/walker`) or an `indigo = "model"` mesh in the scene (`WalkerModel`) |
+| `anims` | names | the model asset's `model.toml` | the action per model animation (`""` keeps the rest pose), padded with rest poses to the type's animation count |
+| `anim_count` | int | the type's (below), else as many as `anims` | the model animations the type plays |
+| `path` | names |  | a path actor's route: the objects it walks between |
+| `state` | string |  | any other actor's state block, as hex bytes |
+<!-- END conventions:actor -->
+
+Record fields by name override the type's defaults (below), which override
+the level's; unknown names are an error. The fields and their defaults:
+
+<!-- BEGIN conventions:actor-fields -->
+`kill_group` `127`, `probe_dist` `0`, `anim` `0`, `next_anim` `0`, `frame` `0`, `next_frame` `0`, `frame_progress` `0`, `frame_rate` `32`, `anim_flags` `0`, `group` `255`, `rot_x` `0`, `rot_y` `0`, `rot_z` (its facing), `ot_bias` `4`, `mode` `0`, `sub_mode` `0`, `gate_chunk` `255`, `render_list` `0`, `tint0` `0`, `tint1` `0`, `tint2` `0`, `tint_mode` `0`, `cull_radius` `24`, `drawn` `0`, `update_dist` `64`, `drop_kind` `255`, `voice_row` `127`, `sound_range` `16`, `pool_index` `0`, `scale` `0`, `flags` `0`, `ground_code` `0`.
+<!-- END conventions:actor-fields -->
+
+Types the importer knows (others take only what the scene gives, `state` as
+hex bytes):
+
+<!-- BEGIN conventions:actor-types -->
+| `type` | Kind | Animations | Field defaults | `path` |
+| --- | --- | --- | --- | --- |
+| 114 | path enemy | 10 | `render_list` `32`, `cull_radius` `32`, `update_dist` `96`, `ground_code` `-0x80000000` | yes |
+<!-- END conventions:actor-types -->
 
 `model` names what the actor's type draws with: a model asset
 (`model = "actors/walker"`, below) or an `indigo = "model"` mesh in the same
@@ -150,14 +222,44 @@ aligned with the geometry's grid, or use fewer, larger faces.
 whole: model the level in tiles (a 2 m grid reads well).
 **Backface Culling** off makes a material double-sided.
 
-Custom properties on a material:
+Custom properties on a material (the Material tab):
 
-| Property | Meaning |
-| --- | --- |
-| `indigo_ground = "hazard"` | its triangles hurt the player (also: a material named `Hazard...`) |
-| `indigo_ground = <int>` | its triangles are in a trigger region of that type; data in `indigo_trigger_data` |
-| `indigo_collide = false` | drawn, not solid |
-| `indigo_render = false` | solid, not drawn |
+<!-- BEGIN conventions:material -->
+| Property | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `indigo_ground` | string or int | a material named `Hazard...`: `"hazard"` | its triangles' ground: `"hazard"` (below) or a trigger region type |
+| `indigo_trigger_data` | int[] | the ground's (below); none for a type number | the trigger region's data |
+| `indigo_collide` | bool | `true` | false: drawn, not solid |
+| `indigo_render` | bool | `true` | false: solid, not drawn |
+<!-- END conventions:material -->
+
+<!-- BEGIN conventions:grounds -->
+| `indigo_ground` | Trigger type | Default data | Data |
+| --- | --- | --- | --- |
+| `"hazard"` | 0 | `[0, 0]` | `[instant death, kind]`. Instant death 0: entering costs one health and the player has about a second to jump out (Cross) before it kills them; nonzero: entering kills. Kind 0, 1 or 2 only picks the splash and death effects (actor types 477 / 405, 363 / 364, 507 / 508). |
+<!-- END conventions:grounds -->
+
+### Water, lava and other hazards
+
+Water, lava, acid and the like are **hazard ground**: give the pool's
+material `indigo_ground = "hazard"` (a String), or just name the material
+`Hazard...` (`HazardWater`, `hazard_lava`). Every triangle with that material
+becomes a trigger region the player is caught in, as in the real levels'
+water. Nothing about the look is special: draw the surface with any colour or
+texture you like.
+
+The ground code lives on the collision triangles, so a hazard surface has to
+stay solid: an `indigo_collide = false` material, or an object with
+`indigo = "render"` (or a `-nocol` name), draws the water but the player falls
+through it and is never caught. To draw one surface and catch the player on
+another, give the hazard material to a `collision` mesh (`indigo =
+"collision"` or a `-col` name) just above or level with the drawn one.
+
+`indigo_trigger_data` (an Integer Array, Array Length 2) picks how it hurts:
+`[0, 0]`, the default, costs one health and gives the player about a second
+to jump out; `[1, 0]` kills on contact. Use a separate material per
+behaviour: each distinct ground is its own trigger region (at most 63 per
+level).
 
 ## Animation
 
@@ -222,15 +324,13 @@ and end with the player standing on the `end_z` floor.
 `models/player/player.gltf` is the player, shared by every level on a disc. It
 holds three mesh objects named `body`, `head` and `tail` (the engine's three
 body parts; skin them to one armature), feet at the origin, facing +X, and
-one action per animation, named after the game's animation ids, lowercased:
-`idle`, `walk`, `run`, `stop`, `turn_around`, `jump`, `fall`, `hurt_tint`,
-`face_target`, `sidestep_l1`, `sidestep_r1`, `charge`, `charge_bonk`,
-`teeter`, `hurt`, `glide`, `glide_drop`, `lift`, `fidget_0`, `slide`,
-`charge_air`, `jog`, `knockback`, `glide_slow`, `supercharge_air`,
-`hurt_pinned`, `scripted_walk`, `hurt_long`, `knockback_2`, `hazard`,
-`death`, `death_pinned`, `fly`, `fly_climb`, `fly_dive`, `scripted_hold`,
-`fidget_1` .. `fidget_8`, `supercharge` (open-spyro's
-`include/spyro_state.h`; id 7 has no name: `anim_7`). The starter player animates 13 of them; the rest hold
+one action per animation, named after the game's animation ids, lowercased
+(open-spyro's `include/spyro_state.h`; id 7 has no name), in id order:
+<!-- BEGIN conventions:player-anims -->
+`idle`, `walk`, `run`, `stop`, `turn_around`, `jump`, `fall`, `anim_7`, `hurt_tint`, `face_target`, `sidestep_l1`, `sidestep_r1`, `charge`, `charge_bonk`, `teeter`, `hurt`, `glide`, `glide_drop`, `lift`, `fidget_0`, `slide`, `charge_air`, `jog`, `knockback`, `glide_slow`, `supercharge_air`, `hurt_pinned`, `scripted_walk`, `hurt_long`, `knockback_2`, `hazard`, `death`, `death_pinned`, `fly`, `fly_climb`, `fly_dive`, `scripted_hold`, `fidget_1`, `fidget_2`, `fidget_3`, `fidget_4`, `fidget_5`, `fidget_6`, `fidget_7`, `fidget_8`, `supercharge`.
+<!-- END conventions:player-anims -->
+
+The starter player animates 13 of them; the rest hold
 the rest pose until someone animates them (the build says which). A name
 that matches no id is an error.
 

@@ -28,6 +28,10 @@ run = "uv run pytest -q"
 description = "Run every check CI runs"
 depends = ["lint", "typecheck", "test"]
 
+[tasks.docs]
+description = "Regenerate assets/README.md's reference tables from conventions.py"
+run = "uv run indigo docs"
+
 [tasks.build]
 description = "Build the wheel and sdist into dist/"
 run = "uv build"
