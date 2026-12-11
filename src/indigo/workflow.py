@@ -65,7 +65,21 @@ def edit(level: str) -> None:
         toml = d / "scenario.toml"
         if not toml.is_file():
             toml.write_text(f'what = "{d.name}"\n')
-    subprocess.run([blender(), "--python", str(EDIT_SCRIPT), "--", str(scene)], check=False)
+    schema = write_schema()
+    subprocess.run(
+        [blender(), "--python", str(EDIT_SCRIPT), "--", str(scene), "--schema", str(schema)],
+        check=False,
+    )
+
+
+def write_schema() -> Path:
+    """``conventions.schema()`` as JSON for the Blender add-on (``build/edit/``)."""
+    from indigo import conventions
+
+    path = config.build_dir() / "edit/schema.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(conventions.schema(), indent=1))
+    return path
 
 
 def _build(d: Path, out: Path) -> tuple[Path, int] | None:

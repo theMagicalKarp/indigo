@@ -64,6 +64,7 @@ indigo --exe ... --overlays ... fill arena/synthetic.cue
 mise check    # lint + typecheck + test, as CI runs it
 mise format   # apply formatting and lint fixes
 mise build    # wheel and sdist into dist/
+mise docs     # regenerate assets/README.md's tables from conventions.py
 ```
 
 `mise tasks` lists everything. The `indigo` CLI works directly too: `uv run indigo --help`.

@@ -18,9 +18,9 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from indigo import assets, gltf
+from indigo import assets, conventions, gltf
 from indigo.binio import FormatError, expect
-from indigo.gltf_import import SCALE, Baked, bake
+from indigo.gltf_import import Baked, bake
 
 KEYS = {"anims", "hit_radius", "fps", "mesh"}
 
@@ -69,5 +69,5 @@ def _mesh_node(g: gltf.Gltf, name: str, spec: ModelSpec) -> int:
 def baked(name: str, anims: tuple[str | None, ...]) -> Baked:
     """Asset ``name`` baked with one model animation per entry of ``anims``."""
     g, spec = load(name)
-    scale = float(g.extras.get("indigo_scale", SCALE))
+    scale = float(conventions.SCALE_PROP.get(g.extras))
     return bake(g, _mesh_node(g, name, spec), list(anims), scale, spec.fps, spec.hit_radius)

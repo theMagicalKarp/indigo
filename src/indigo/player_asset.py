@@ -31,7 +31,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
-from indigo import assets, game, gltf, mesh, model
+from indigo import assets, conventions, gltf, mesh, model
 from indigo.binio import FormatError, expect
 from indigo.geom import player as geom_player
 from indigo.geom import textures as geom_textures
@@ -49,9 +49,8 @@ def path() -> Path:
 
 
 def anim_names() -> list[str]:
-    """Action name per animation id (``spyro_state.h``; an id without a name
-    is ``anim_<id>``)."""
-    return [game.PLAYER_ANIM_IDS.get(k, f"anim_{k}") for k in range(geom_player.ANIM_COUNT)]
+    """Action name per animation id (``conventions.player_anims``)."""
+    return conventions.player_anims()
 
 
 @dataclass

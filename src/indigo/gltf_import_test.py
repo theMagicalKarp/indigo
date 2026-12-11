@@ -51,6 +51,15 @@ def test_import_maps_axes_roles_and_materials() -> None:
     assert len(slot.bundle.collision.tris) == 6
 
 
+def test_integer_flags_read_as_booleans() -> None:
+    doc = Doc()
+    doc.d["materials"] = [{"name": "Glass", "extras": {"indigo_collide": 0, "indigo_render": 1}}]
+    doc.node(name="Pane", mesh=floor(doc, 0.5, material=0))
+    doc.node(name="spawn")
+    lvl = import_gltf(doc.gltf()).level
+    assert len(lvl.faces) == 2 and not lvl.tris
+
+
 def test_import_needs_a_spawn() -> None:
     doc = Doc()
     doc.node(name="Ground", mesh=floor(doc, 1.0), extras={"indigo": "render"})

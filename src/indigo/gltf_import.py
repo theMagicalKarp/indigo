@@ -27,7 +27,8 @@ Untextured materials draw their colours over plain white. A double-sided
 material draws both faces.
 
 **Conventions** (an object's or material's custom properties; names as a
-fallback, case-insensitive, Blender's ``.001`` suffixes ignored):
+fallback, case-insensitive, Blender's ``.001`` suffixes ignored; every key,
+default and fallback is declared in ``conventions``):
 
     object  indigo = "spawn"     an empty: the player starts standing here, facing
                                 its +X axis  (name "spawn...")
@@ -62,19 +63,14 @@ model's vertex frames.
 from __future__ import annotations
 
 import math
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from indigo import actor_kinds, archive, gltf, mesh
+from indigo import actor_kinds, conventions, gltf, mesh
 from indigo import model as model_codec
 from indigo.binio import FormatError, expect
-from indigo.builder import (
-    LEVEL_TEXTURES,
-    TRIGGER_HAZARD,
-    Affine,
-    Level,
-)
+from indigo.builder import LEVEL_TEXTURES, Affine, Level
+from indigo.conventions import ORIGIN, SCALE
 from indigo.geom import chunks as geom_chunks
 from indigo.geom import collision as geom_collision
 from indigo.geom import textures as geom_textures
@@ -84,39 +80,20 @@ Vec3 = tuple[int, int, int]
 Rgb = tuple[int, int, int]
 FVec = tuple[float, float, float]
 
-SCALE = 1024  # world units per metre
-ORIGIN = (0x10000, 0x10000, 0x2000)  # where the glTF origin lands
 MAX_KEY_GAP = 0.25  # seconds between a mover's keyframes, at most
 TICKS_PER_SECOND = 60  # world-animation ticks (VSyncs)
 NEUTRAL = 128  # a vertex colour that leaves the texture as it is
 FACE_DOUBLE_SIDED = 0x4  # detail face flag
-TRIGGERS = {"hazard": TRIGGER_HAZARD}
-ACTOR_FIELDS = (*archive.ACTOR_BYTE_FIELDS, "flags", "ground_code")
-ROLES = ("spawn", "gem", "actor", "point", "model", "collision", "render")
 WHITE = geom_textures.Image(geom_textures.TEX, geom_textures.TEX, [(255, 255, 255)] * 32 * 32)
-
-
-def _base_name(name: str) -> str:
-    return re.sub(r"\.\d+$", "", name).lower()
 
 
 def node_role(node: gltf.Node) -> str | None:
     """The object's ``indigo`` property, or the role its name implies."""
-    role = node.extras.get("indigo")
+    role = conventions.ROLE.get(node.extras)
     if role is not None:
-        expect(role in ROLES, f"node {node.name!r}: unknown indigo role {role!r}")
+        expect(role in conventions.ROLE_VALUES, f"node {node.name!r}: unknown indigo role {role!r}")
         return str(role)
-    name = _base_name(node.name)
-    if node.mesh is None:
-        for r in ("spawn", "gem"):
-            if name.startswith(r):
-                return r
-        return "point"
-    if name.endswith(("-nocol", "_nocol")):
-        return "render"
-    if name.endswith(("-col", "_col")):
-        return "collision"
-    return None
+    return conventions.role_by_name(node.name, node.mesh is not None)
 
 
 def srgb(c: float) -> float:
@@ -215,23 +192,22 @@ def import_gltf(g: gltf.Gltf, level_id: int | None = None, base: Path = Path("."
         )
     ex = g.extras
     lvl = Level()
-    if level_id is not None or "indigo_level" in ex:
-        lvl.level_id = int(level_id if level_id is not None else ex["indigo_level"])
-    if "indigo_sky" in ex:
-        r, g_, b = (int(v) for v in ex["indigo_sky"])
-        lvl.sky_color = (r, g_, b)
+    lvl.level_id = int(level_id if level_id is not None else conventions.LEVEL.get(ex))
+    r, g_, b = (int(v) for v in conventions.SKY.get(ex))
+    lvl.sky_color = (r, g_, b)
     expect(
-        "indigo_tex_player" not in ex,
-        "indigo_tex_player: the player's skin is shared by every level "
+        conventions.TEX_PLAYER not in ex,
+        f"{conventions.TEX_PLAYER}: the player's skin is shared by every level "
         "(assets/textures/engine/player.png), not per level",
     )
     for name in LEVEL_TEXTURES:
-        if f"indigo_tex_{name}" in ex:
-            png_path = base / str(ex[f"indigo_tex_{name}"])
-            expect(png_path.is_file(), f"indigo_tex_{name}: no file {png_path}")
+        prop = conventions.TEXTURES[name]
+        if prop.key in ex:
+            png_path = base / str(prop.get(ex))
+            expect(png_path.is_file(), f"{prop.key}: no file {png_path}")
             lvl.engine_textures[name] = png_path
-    origin = tuple(int(v) for v in ex.get("indigo_origin", ORIGIN))
-    imp = Imported(lvl, g, scale=float(ex.get("indigo_scale", SCALE)))
+    origin = tuple(int(v) for v in conventions.ORIGIN_PROP.get(ex))
+    imp = Imported(lvl, g, scale=float(conventions.SCALE_PROP.get(ex)))
     imp.origin = (origin[0], origin[1], origin[2])
     world = g.world()
     textures: dict[int | None, int] = {}
@@ -255,7 +231,7 @@ def import_gltf(g: gltf.Gltf, level_id: int | None = None, base: Path = Path("."
                 lvl.spawn_on(ipos[0], ipos[1], ipos[2], _yaw(imp, world[k]))
                 spawned = True
             elif role == "gem":
-                lvl.gem(ipos[0], ipos[1], ipos[2], int(node.extras.get("value", 1)))
+                lvl.gem(ipos[0], ipos[1], ipos[2], int(conventions.GEM_VALUE.get(node.extras)))
             elif role == "actor":
                 actors.append(k)
             continue
@@ -319,13 +295,13 @@ def _actor_model(
     ``synth.model_assets``) whose ``model.toml`` gives the default anims."""
     from indigo import model_assets
 
-    model = str(ex.pop("model"))
+    model = str(ex.pop(conventions.MODEL.key))
     asset = "/" in model
-    if "anims" in ex:
-        anims = tuple(_names(ex.pop("anims")))
+    if conventions.ANIMS.key in ex:
+        anims = tuple(_names(ex.pop(conventions.ANIMS.key)))
     else:
         anims = model_assets.load(model)[1].anims if asset else ()
-    count = int(ex.pop("anim_count", kind.anims if kind else len(anims)))
+    count = int(ex.pop(conventions.ANIM_COUNT.key, kind.anims if kind else len(anims)))
     expect(len(anims) <= count, f"actor {name!r}: more anims than its type's {count}")
     key = (model, anims, count)
     if type_ in models:
@@ -347,25 +323,25 @@ def _actor(imp: Imported, node: gltf.Node, m: gltf.Mat, models: dict[int, tuple]
     ``model`` its type draws with (an ``indigo = "model"`` mesh in the scene,
     ``anims`` naming a glTF animation per model animation, "" the rest pose)."""
     ex = dict(node.extras)
-    expect("type" in ex, f"actor {node.name!r} needs a type")
-    type_ = int(ex.pop("type"))
+    expect(conventions.TYPE.key in ex, f"actor {node.name!r} needs a type")
+    type_ = int(ex.pop(conventions.TYPE.key))
     kind = actor_kinds.KINDS.get(type_)
     pos = imp.points[node.name]
-    state = bytes.fromhex(str(ex.pop("state", "")))
+    state = bytes.fromhex(str(ex.pop(conventions.STATE.key, conventions.STATE.default)))
     pointers = None
     path_state = kind.path if kind else None
-    if "path" in ex:
+    if conventions.PATH.key in ex:
         expect(path_state is not None, f"actor {node.name!r}: type {type_} takes no path")
-        nodes = [imp.ref(name) for name in _names(ex.pop("path"))]
+        nodes = [imp.ref(name) for name in _names(ex.pop(conventions.PATH.key))]
         state, pointers = path_state(nodes)  # ty: ignore[not-callable]
     elif kind is not None and path_state is not None:
         raise FormatError(f"actor {node.name!r}: a {kind.name} needs a path")
-    if "model" in ex:
+    if conventions.MODEL.key in ex:
         _actor_model(imp, node.name, type_, kind, ex, models)
-    ex.pop("indigo", None)
+    ex.pop(conventions.ROLE.key, None)
     fields = dict(kind.fields) if kind else {}
     fields["rot_z"] = _yaw(imp, m)
-    unknown = sorted(set(ex) - set(ACTOR_FIELDS))
+    unknown = sorted(set(ex) - set(conventions.FIELDS))
     expect(not unknown, f"actor {node.name!r}: unknown properties {unknown}")
     fields.update({k: int(v) for k, v in ex.items()})
     imp.level.actor(type_, pos, state, pointers, **fields)
@@ -400,18 +376,21 @@ def _ground_code(
 ) -> int | None:
     if mat is None:
         return None
-    kind = mat.extras.get("indigo_ground")
-    if kind is None and _base_name(mat.name).startswith("hazard"):
+    kind = conventions.GROUND.get(mat.extras)
+    if kind is None and conventions.base_name(mat.name).startswith(conventions.HAZARD_NAME):
         kind = "hazard"
     if kind is None:
         return None
+    ground = None
     if isinstance(kind, str):
-        expect(kind in TRIGGERS, f"material {mat.name!r}: unknown ground {kind!r}")
-        type_ = TRIGGERS[kind]
-        data = [0, 0] if type_ == TRIGGER_HAZARD else []
+        expect(kind in conventions.GROUNDS, f"material {mat.name!r}: unknown ground {kind!r}")
+        ground = conventions.GROUNDS[kind]
+        type_, data = ground.type, list(ground.data)
     else:
         type_, data = int(kind), []
-    data = [int(v) for v in mat.extras.get("indigo_trigger_data", data)]
+    data = [int(v) for v in mat.extras.get(conventions.TRIGGER_DATA.key, data)]
+    problem = ground.check(data) if ground and ground.check else None
+    expect(problem is None, f"material {mat.name!r}: {problem}")
     key = (type_, *data)
     if key not in triggers:
         triggers[key] = lvl.trigger(type_, *data)
@@ -431,8 +410,8 @@ def _add_mesh(
     for prim in g.meshes[g.nodes[k].mesh or 0][1]:
         mat = g.materials[prim.material] if prim.material is not None else None
         extras = mat.extras if mat else {}
-        render = role != "collision" and extras.get("indigo_render", True) is not False
-        collide = role != "render" and extras.get("indigo_collide", True) is not False
+        render = role != "collision" and bool(conventions.RENDER.get(extras))
+        collide = role != "render" and bool(conventions.COLLIDE.get(extras))
         source = _uv_source(imp, mat) if render and prim.uvs is not None else None
         texture = _material_texture(imp, mat, textures) if render and source is None else 0
         code = _ground_code(lvl, mat, triggers)
