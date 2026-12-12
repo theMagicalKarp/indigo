@@ -24,7 +24,8 @@ bit 0 of every vertex says whether the next one is a halfword delta. Full
 words come first (their count is in the frame record), then the halfwords,
 zero-padded to 4.
 
-    full   x = w[21:31], y = w[11:21], z = w[1:11]   (signed; z doubled)
+    full   x = w[21:31], y = w[11:21], z = w[1:11]   (signed; z x4: the
+           reader sign-extends w[0:12], flag bit included, and doubles it)
     delta  dx = h[11:15], dy = h[6:10], dz = h[1:5]  (signed; scaled by
            2 << m_ShortEncodeShift; y and z are subtracted)
 

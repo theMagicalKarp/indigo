@@ -16,9 +16,12 @@ world units. ``end_z`` names a floor: a reference there adds PLAYER_RADIUS
 (the player's centre stands that far above it), a number is the player's centre as is.
 
 Checks read the last probe of the run (``run.Probe``): ``gems``,
-``health``, ``vis_zone`` (ints), ``state`` (a ``SPYRO_ST_*`` name or
-number), ``airborne`` (bool), ``x_between`` / ``y_between`` / ``z_between``
-(inclusive [low, high] on the player's centre).
+``health``, ``lives``, ``key`` (``g_nLevelKeyState``), ``vis_zone`` (ints),
+``state`` (a ``SPYRO_ST_*`` name or number), ``airborne`` (bool),
+``x_between`` / ``y_between`` / ``z_between`` (inclusive [low, high] on the
+player's centre); ``seen_states`` (names) each some probe's state;
+``gone`` (actor names) each despawned by the end: broken, collected, killed;
+``intact`` ([actor name, VSync] pairs) each still there at that VSync's probe.
 """
 
 from __future__ import annotations
@@ -35,7 +38,8 @@ from indigo.gltf_import import Imported, import_level
 from indigo.scenarios import Scenario
 
 KEYS = {"what", "frames", "script", "end_z", "check"}
-CHECKS = {"gems", "health", "vis_zone", "state", "airborne"} | {f"{a}_between" for a in "xyz"}
+CHECKS = {"gems", "health", "lives", "key", "vis_zone", "state", "airborne"}
+CHECKS |= {"seen_states", "gone", "intact"} | {f"{a}_between" for a in "xyz"}
 
 
 def load(directory: Path) -> Scenario:
@@ -79,7 +83,26 @@ def verify(checks: dict, r: run.RunResult, imp: Imported) -> list[str]:
     """Problems with the run's last probe against ``checks`` (empty = pass)."""
     last = r.probes[-1]
     out = []
+    names = run.player_state_names()
     for key, want in checks.items():
+        if key == "seen_states":
+            seen = {names.get(p.state, str(p.state)) for p in r.probes}
+            out += [f"no probe in state {s}" for s in want if s not in seen]
+            continue
+        if key == "gone":
+            for name in want:
+                expect(name in imp.actors, f"gone: {name!r} is not an actor")
+                if not last.actor_gone(imp.actors[name]):
+                    out.append(f"actor {name} is still there")
+            continue
+        if key == "intact":
+            at = {p.vsync: p for p in r.probes}
+            for name, vsync in want:
+                expect(name in imp.actors, f"intact: {name!r} is not an actor")
+                expect(vsync in at, f"intact: no probe at VSync {vsync} (every {run.PROBE_EVERY})")
+                if at[vsync].actor_gone(imp.actors[name]):
+                    out.append(f"actor {name} gone by VSync {vsync}")
+            continue
         if key.endswith("_between"):
             axis = "xyz".index(key[0])
             lo, hi = (imp.coord(v, axis) for v in want)
@@ -88,7 +111,6 @@ def verify(checks: dict, r: run.RunResult, imp: Imported) -> list[str]:
                 out.append(f"The player's {key[0]} {got}, not within {want} ({lo}..{hi})")
             continue
         if key == "state":
-            names = run.player_state_names()
             got = names.get(last.state, str(last.state))
             ok = got == str(want) if isinstance(want, str) else last.state == want
         elif key == "airborne":

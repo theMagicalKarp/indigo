@@ -89,8 +89,10 @@ def _grid_faces(tile: int, rotate: bool = False) -> list[uvbake.UvFace]:
         a, b, c, d = q
         for tri in ((a, b, c), (a, c, d)):
             order = (tri[0], tri[2], tri[1])
+            # sheared (v runs on with u): no triangle sits on a UV box's corners (_tile)
             p, q, r = (
-                ((y if rotate else x) / tile, (x if rotate else y) / tile) for x, y, _ in order
+                ((y if rotate else x) / tile, (x + y if rotate else y + x) / tile)
+                for x, y, _ in order
             )
             faces.append(uvbake.UvFace(len(faces), 0, order, (p, q, r)))
     return faces
@@ -106,6 +108,34 @@ def test_quad_halves_pair_across_the_diagonal_and_tiles_dedupe() -> None:
         # the corner first after the turn is opposite the diagonal (a right angle)
         o, p, q = (f.verts[(turn + k) % 3] for k in range(3))
         assert (p[0] - o[0]) * (q[0] - o[0]) + (p[1] - o[1]) * (q[1] - o[1]) == 0
+
+
+def test_tile_triangles_share_their_tile_record() -> None:
+    # one whole UV tile per quad, both diagonals, both handednesses, shifted by
+    # whole tiles: every triangle lands on the tile's record for its handedness
+    faces = []
+    for n, q in enumerate(geom_collision.grid_quads(0, 0, 0x1000, 0x1000, 0, 0x400)):
+        a, b, c, d = q
+        tris = ((a, b, c), (a, c, d)) if n % 2 else ((a, b, d), (b, c, d))
+        for tri in tris:
+            order = (tri[0], tri[2], tri[1])
+            uvs = []
+            for x, y, _ in order:
+                tu, tv = (x - a[0]) // 0x400 + n, (y - a[1]) // 0x400
+                uvs.append((tv, tu) if n % 3 == 0 else (tu, tv))
+            faces.append(uvbake.UvFace(len(faces), 0, order, tuple(uvs)))  # ty: ignore[invalid-argument-type]
+    out = uvbake.assign(faces, 128)
+    assert len(out.records) <= 4
+    for f in faces:
+        rec, rot, turn = out.faces[f.face]
+        r = out.records[rec]
+        assert rot in (0, 2)
+        want = r.lower if rot == 0 else r.upper
+        assert want is not None
+        # the turned UVs are the record's half, a whole-tile shift away
+        turned = f.uvs[turn:] + f.uvs[:turn]
+        shifts = {(u - wu, v - wv) for (u, v), (wu, wv) in zip(turned, want, strict=True)}
+        assert len(shifts) == 1 and all(d == round(d) for d in shifts.pop())
 
 
 def test_uvs_that_do_not_run_on_do_not_pair() -> None:
@@ -138,3 +168,24 @@ def test_world_texture_limit_is_an_error() -> None:
     lvl.spawn_on(0x100, 0x100, 0)
     with pytest.raises(FormatError, match=r"world textures, at most 128 .*UV-baked"):
         lvl.build()
+
+
+def test_a_records_two_halves_draw_as_one_quad() -> None:
+    lvl = Level()
+    src = lvl.source(_quadrants())
+    a, b, c, d = (0x1000, 0x1000, 0), (0x1400, 0x1000, 0), (0x1400, 0x1400, 0), (0x1000, 0x1400, 0)
+    uv = {a: (0.0, 0.0), b: (1.0, 0.0), c: (1.0, 1.0), d: (0.0, 1.0)}
+    for tri in ((a, b, c), (a, c, d)):
+        order = (tri[0], tri[2], tri[1])
+        uvs = (uv[order[0]], uv[order[1]], uv[order[2]])
+        lvl.add_uv_face(geom_chunks.Face(order, [(128, 128, 128)] * 3), src, uvs)
+        lvl.add_collision_tri(tri)
+    # a lone triangle stays one
+    tri = ((0x2000, 0x1000, 0), (0x2000, 0x1100, 0), (0x2100, 0x1000, 0))
+    lvl.add_uv_face(
+        geom_chunks.Face(tri, [(128, 128, 128)] * 3), src, ((0.0, 0.0), (0.0, 0.3), (0.2, 0.0))
+    )
+    lvl.add_collision_tri(tri)
+    lvl.spawn_on(0x1200, 0x1200, 0)
+    chunks = lvl.build().slot.bundle.chunks
+    assert sorted(len(f.verts) for ch in chunks for f in ch.detail.faces) == [3, 4]

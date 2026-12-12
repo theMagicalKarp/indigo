@@ -16,11 +16,13 @@ PNGs replacing the engine's flame, shadow and sprite textures in this level
 
 **Meshes** become world geometry: every triangle drawn and solid (what is
 drawn is what the player stands on). Triangles wider or taller than the collision
-format allows are split. A triangle's corners take the primitive's vertex
-colours (COLOR_0) times its material's base colour; its texture is the
-material's base-colour image. With UVs (TEXCOORD_0) the image is mapped
-through them, wrapping (repeat) outside 0..1: each triangle's texture is
-baked for the renderer (``geom.uvbake``; matching triangles share one).
+format allows are split there (drawn split only past a world chunk's extent).
+A triangle's corners take the primitive's vertex colours (COLOR_0) times its
+material's base colour; its texture is the material's base-colour image.
+With UVs (TEXCOORD_0) the image is mapped through them, wrapping (repeat)
+outside 0..1: each triangle's texture is baked for the renderer
+(``geom.uvbake``; matching triangles share one, and a record's two halves
+are drawn as one quad).
 Without UVs the image, resampled to 32 x 32 and quantized to 16 colours
 (``geom.textures.from_rgba``), covers each face whole.
 Untextured materials draw their colours over plain white. A double-sided
@@ -37,19 +39,25 @@ default and fallback is declared in ``conventions``):
             indigo = "actor"     an empty: an actor of ``type`` facing its +X,
                                 record fields by name (ACTOR_FIELDS) over the
                                 type's (actor_kinds), ``state`` (hex bytes) or
-                                ``path`` (named objects), ``model`` (a model
-                                mesh in the scene) with ``anims``
+                                ``path`` (named objects) or ``key`` (a locked
+                                chest's key), ``model`` (a model mesh in the
+                                scene or an asset; else the type's) with ``anims``
             indigo = "point"     an empty: just a named place (``points``)
             indigo = "model"     a mesh used as an actor model (``model``),
                                 not world geometry
             indigo = "collision" collision only, not drawn (name "...-col")
             indigo = "render"    drawn, not solid (name "...-nocol")
-    material indigo_ground = "hazard" or a trigger type (int), with
-                                ``indigo_trigger_data`` (list of ints): its
-                                triangles' ground code (name "hazard...")
+    material indigo_ground = "hazard", "booster" or a trigger type (int),
+                                with ``indigo_trigger_data`` (list of ints): its
+                                triangles' ground code (name "hazard...",
+                                "booster...")
             indigo_collide / indigo_render = false: as the object roles
 
 Other empties are ``points`` too (by name, world units).
+
+**Vis zones.** A mesh object's ``indigo_zone`` puts its faces and collision in
+that zone, ``indigo_sees`` lists the zones drawn while the camera is over it
+(default: its own). A scene without either is one zone seeing everything.
 
 **Animations.** A mesh object an animation moves (its own or an ancestor's
 transform) becomes a mover (``Level.moving``): its world chunks and collision
@@ -63,6 +71,7 @@ model's vertex frames.
 from __future__ import annotations
 
 import math
+import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -102,10 +111,23 @@ def srgb(c: float) -> float:
     return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
 
 
+# Big triangles are cut on world planes every SPLIT_GRID units (x, y and z),
+# not at their own midpoints: two triangles sharing an edge then cut it at the
+# same points, so no vertex lands mid-edge of a neighbour (a T-junction, drawn
+# as a crack). Within one cell a piece fits the collision spans with margin
+# for the 16-unit snap.
+SPLIT_GRID = 2048
+assert SPLIT_GRID % geom_collision.UNIT == 0
+assert SPLIT_GRID <= geom_collision.MAX_XY_SPAN - geom_collision.UNIT
+assert SPLIT_GRID <= geom_collision.MAX_Z_SPAN - geom_collision.UNIT
+
+UV = tuple[float, float]
+
+
 def split_tri(tri: tuple[Vec3, Vec3, Vec3]) -> list[tuple[Vec3, Vec3, Vec3]]:
-    """``tri`` split at its longest edges until every piece fits the collision
-    triangle limits (x/y within MAX_XY_SPAN, z within MAX_Z_SPAN, with margin
-    for the 16-unit snap)."""
+    """``tri`` cut on the ``SPLIT_GRID`` planes it crosses, so every piece fits
+    the collision triangle limits (x/y within MAX_XY_SPAN, z within MAX_Z_SPAN,
+    with margin for the 16-unit snap)."""
     zero = (0.0, 0.0)
     return [piece for piece, _ in split_uv_tri(tri, (zero, zero, zero))]
 
@@ -114,20 +136,80 @@ def split_uv_tri(
     tri: tuple[Vec3, Vec3, Vec3], uvs: uvbake.TriUV
 ) -> list[tuple[tuple[Vec3, Vec3, Vec3], uvbake.TriUV]]:
     """``split_tri``, each piece with its corners' UVs (``uvs`` are ``tri``'s)."""
-    lim_xy = geom_collision.MAX_XY_SPAN - geom_collision.UNIT
-    lim_z = geom_collision.MAX_Z_SPAN - geom_collision.UNIT
-    spans = [max(p[k] for p in tri) - min(p[k] for p in tri) for k in range(3)]
-    if spans[0] <= lim_xy and spans[1] <= lim_xy and spans[2] <= lim_z:
+    # the planes strictly inside the triangle's extent, per axis
+    planes = [
+        range(
+            (min(p[axis] for p in tri) // SPLIT_GRID + 1) * SPLIT_GRID,
+            -(-max(p[axis] for p in tri) // SPLIT_GRID) * SPLIT_GRID,
+            SPLIT_GRID,
+        )
+        for axis in range(3)
+    ]
+    if not any(planes):
         return [(tri, uvs)]
-    # (edge start, edge end, opposite), by corner index
-    k = max(range(3), key=lambda k: math.dist(tri[k], tri[(k + 1) % 3]))
-    i, j, o = k, (k + 1) % 3, (k + 2) % 3
-    p, q, r = tri[i], tri[j], tri[o]
-    m: Vec3 = ((p[0] + q[0]) // 2, (p[1] + q[1]) // 2, (p[2] + q[2]) // 2)
-    um = ((uvs[i][0] + uvs[j][0]) / 2, (uvs[i][1] + uvs[j][1]) / 2)
-    return split_uv_tri((p, m, r), (uvs[i], um, uvs[o])) + split_uv_tri(
-        (m, q, r), (um, uvs[j], uvs[o])
-    )
+    polys: list[list[tuple[Vec3, UV]]] = [list(zip(tri, uvs, strict=True))]
+    for axis in range(3):
+        for plane in planes[axis]:
+            polys = [half for poly in polys for half in _cut(poly, axis, plane)]
+    return [piece for poly in polys for piece in _triangulate(poly)]
+
+
+def _cut(poly: list[tuple[Vec3, UV]], axis: int, plane: int) -> list[list[tuple[Vec3, UV]]]:
+    """A convex polygon's parts on either side of ``axis == plane`` (Sutherland-
+    Hodgman); parts with fewer than 3 corners are dropped."""
+    below: list[tuple[Vec3, UV]] = []
+    above: list[tuple[Vec3, UV]] = []
+    for k, cur in enumerate(poly):
+        nxt = poly[(k + 1) % len(poly)]
+        c, n = cur[0][axis], nxt[0][axis]
+        if c <= plane:
+            below.append(cur)
+        if c >= plane:
+            above.append(cur)
+        if (c < plane < n) or (n < plane < c):
+            hit = _crossing(cur, nxt, axis, plane)
+            below.append(hit)
+            above.append(hit)
+    return [p for p in (below, above) if len(p) >= 3]
+
+
+def _crossing(a: tuple[Vec3, UV], b: tuple[Vec3, UV], axis: int, plane: int) -> tuple[Vec3, UV]:
+    """Where edge ``a``-``b`` meets the plane, worked out from its lower end
+    first so both triangles sharing the edge land on the very same point."""
+    a, b = min(a, b), max(a, b)
+    t = (plane - a[0][axis]) / (b[0][axis] - a[0][axis])
+    pos = [round(a[0][k] + t * (b[0][k] - a[0][k])) for k in range(3)]
+    pos[axis] = plane
+    uv = (a[1][0] + t * (b[1][0] - a[1][0]), a[1][1] + t * (b[1][1] - a[1][1]))
+    return (pos[0], pos[1], pos[2]), uv
+
+
+def _triangulate(
+    poly: list[tuple[Vec3, UV]],
+) -> list[tuple[tuple[Vec3, Vec3, Vec3], uvbake.TriUV]]:
+    """A convex polygon as a fan of triangles, winding kept. The fan's apex is
+    a corner none of whose triangles is flat: a flat one would be dropped and
+    leave a corner mid-edge (a crack); without such a corner, every triangle
+    meets one centre vertex instead."""
+
+    def area(a: Vec3, b: Vec3, c: Vec3) -> float:
+        u = [b[k] - a[k] for k in range(3)]
+        v = [c[k] - a[k] for k in range(3)]
+        return math.dist((0, 0, 0), geom_collision._cross(u, v))
+
+    def tri(*corners: tuple[Vec3, UV]) -> tuple[tuple[Vec3, Vec3, Vec3], uvbake.TriUV]:
+        (p0, t0), (p1, t1), (p2, t2) = corners
+        return (p0, p1, p2), (t0, t1, t2)
+
+    n = len(poly)
+    for s in range(n):
+        fan = [(poly[s], poly[(s + k) % n], poly[(s + k + 1) % n]) for k in range(1, n - 1)]
+        if all(area(a[0], b[0], c[0]) > 0 for a, b, c in fan):
+            return [tri(*f) for f in fan]
+    x, y, z = (round(sum(p[0][k] for p in poly) / n) for k in range(3))
+    mid = ((x, y, z), (sum(p[1][0] for p in poly) / n, sum(p[1][1] for p in poly) / n))
+    fan = [(poly[k], poly[(k + 1) % n], mid) for k in range(n)]
+    return [tri(*f) for f in fan if area(f[0][0], f[1][0], f[2][0]) > 0]
 
 
 @dataclass
@@ -139,6 +221,7 @@ class Imported:
     scale: float = SCALE
     origin: Vec3 = ORIGIN
     sources: dict[int, int] = field(default_factory=dict)  # glTF image -> level UV source
+    actors: dict[str, int] = field(default_factory=dict)  # actor empties' actor-list indices
 
     def ref(self, name: str) -> Vec3:
         """A named node's origin (world units)."""
@@ -215,6 +298,11 @@ def import_gltf(g: gltf.Gltf, level_id: int | None = None, base: Path = Path("."
     movers = _movers(g)
     spawned = False
     actors: list[int] = []
+    # without zones the level is one zone seeing itself (``Level.split_chunks``)
+    zoned = any(
+        conventions.ZONE.key in g.nodes[k].extras or conventions.SEES.key in g.nodes[k].extras
+        for k in g.scene_nodes()
+    )
     for k in g.scene_nodes():
         node = g.nodes[k]
         role = node_role(node)
@@ -237,6 +325,10 @@ def import_gltf(g: gltf.Gltf, level_id: int | None = None, base: Path = Path("."
             continue
         if node.mesh is None or role == "model":
             continue
+        if zoned:
+            zone = int(conventions.ZONE.get(node.extras))
+            sees = [int(z) for z in conventions.SEES.get(node.extras) or [zone]]
+            lvl.vis_zone(zone, sorted(set(lvl.zone_sees.get(zone, [])) | set(sees)))
         if k in movers:
             anim, ancestor = movers[k]
             keys, segments = _bake_mover(g, imp, anim, ancestor)
@@ -245,9 +337,15 @@ def import_gltf(g: gltf.Gltf, level_id: int | None = None, base: Path = Path("."
         else:
             _add_mesh(imp, k, world, role, textures, triggers)
     expect(spawned, "no spawn point: add an empty named 'spawn' (or indigo = \"spawn\")")
+    first = len(lvl.actors)
+    imp.actors = {g.nodes[k].name: first + i for i, k in enumerate(actors)}
+    types = {g.nodes[k].name: g.nodes[k].extras.get(conventions.TYPE.key) for k in actors}
     models: dict[int, tuple] = {}
-    for k in actors:
-        _actor(imp, g.nodes[k], world[k], models)
+    kinds = [_actor(imp, g.nodes[k], world[k], models, types) for k in actors]
+    # after every scene actor, so one naming its own model wins whatever the order
+    for kind in kinds:
+        if kind is not None:
+            _spawned_models(imp, kind, models)
     return imp
 
 
@@ -316,18 +414,76 @@ def _actor_model(
     imp.level.add_model(type_, baked.model, baked.texture)
 
 
-def _actor(imp: Imported, node: gltf.Node, m: gltf.Mat, models: dict[int, tuple]) -> None:
+def _spawned_models(imp: Imported, kind: actor_kinds.Kind, models: dict[int, tuple]) -> None:
+    """The models of the actors ``kind``'s code spawns (shards, prizes), each
+    its asset's default anims, once per level; a scene actor of that type
+    naming another model wins."""
+    for type_, asset in kind.spawns.items():
+        sub = actor_kinds.KINDS.get(type_)
+        ex = {conventions.MODEL.key: asset}
+        if type_ not in models:
+            _actor_model(imp, f"type {type_}", type_, sub, ex, models)
+
+
+def _ref(imp: Imported, name: str, ref: actor_kinds.Ref, ex: dict, types: dict[str, object]) -> int:
+    """The actor-list index of the actor ``ref`` names: its property, or the
+    scene's only actor of its type."""
+    if ref.prop in ex:
+        target = str(ex.pop(ref.prop))
+        expect(target in imp.actors, f"actor {name!r}: {ref.prop} {target!r} is not an actor")
+        expect(
+            types[target] == ref.type,
+            f"actor {name!r}: {ref.prop} {target!r} is type {types[target]}, not {ref.type}",
+        )
+        return imp.actors[target]
+    found = [n for n, t in types.items() if t == ref.type]
+    expect(
+        len(found) == 1,
+        f"actor {name!r}: {len(found)} actors of type {ref.type}; name one ({ref.prop} = ...)",
+    )
+    return imp.actors[found[0]]
+
+
+def _actor(
+    imp: Imported,
+    node: gltf.Node,
+    m: gltf.Mat,
+    models: dict[int, tuple],
+    types: dict[str, object],
+) -> actor_kinds.Kind | None:
     """An ``actor`` empty: ``type``, record fields by name (and ``flags`` /
     ``ground_code``) over the type's defaults (``actor_kinds``), ``rot_z``
-    from its facing, ``state`` (hex) or a ``path`` of named points, and the
-    ``model`` its type draws with (an ``indigo = "model"`` mesh in the scene,
-    ``anims`` naming a glTF animation per model animation, "" the rest pose)."""
-    ex = dict(node.extras)
+    from its facing, ``state`` (hex; else the type's) or a ``path`` of named
+    points, the ``model`` its type draws with (an ``indigo = "model"`` mesh in
+    the scene, ``anims`` naming a glTF animation per model animation, "" the
+    rest pose; else the type's model asset). A type with known hosts must run
+    in the scene's host level. Returns its kind: the caller adds the models of
+    what it spawns once every scene actor has named its own."""
+    # add-ons' property groups (Poliigon's ``poliigon_props``) export as
+    # objects, and no actor property is one
+    ex = {k: v for k, v in node.extras.items() if not isinstance(v, dict)}
     expect(conventions.TYPE.key in ex, f"actor {node.name!r} needs a type")
     type_ = int(ex.pop(conventions.TYPE.key))
     kind = actor_kinds.KINDS.get(type_)
+    if kind is not None and kind.hosts is not None:
+        expect(
+            imp.level.level_id in kind.hosts,
+            f"actor {node.name!r}: level {imp.level.level_id}'s overlay does not run a "
+            f"{kind.name} (type {type_}); host levels {sorted(kind.hosts)} (indigo_level)",
+        )
     pos = imp.points[node.name]
-    state = bytes.fromhex(str(ex.pop(conventions.STATE.key, conventions.STATE.default)))
+    state = kind.state if kind else b""
+    if conventions.STATE.key in ex:
+        state = bytes.fromhex(str(ex.pop(conventions.STATE.key)))
+    if kind is not None and kind.ref is not None and conventions.STATE.key in node.extras:
+        expect(
+            kind.ref.prop not in ex,
+            f"actor {node.name!r}: state sets the {kind.ref.prop}; drop one of them",
+        )
+    elif kind is not None and kind.ref is not None:
+        index = _ref(imp, node.name, kind.ref, ex, types)
+        at = kind.ref.offset
+        state = state[:at] + struct.pack("<i", index) + state[at + 4 :]
     pointers = None
     path_state = kind.path if kind else None
     if conventions.PATH.key in ex:
@@ -336,6 +492,8 @@ def _actor(imp: Imported, node: gltf.Node, m: gltf.Mat, models: dict[int, tuple]
         state, pointers = path_state(nodes)  # ty: ignore[not-callable]
     elif kind is not None and path_state is not None:
         raise FormatError(f"actor {node.name!r}: a {kind.name} needs a path")
+    if conventions.MODEL.key not in ex and kind is not None and kind.model is not None:
+        ex[conventions.MODEL.key] = kind.model
     if conventions.MODEL.key in ex:
         _actor_model(imp, node.name, type_, kind, ex, models)
     ex.pop(conventions.ROLE.key, None)
@@ -345,6 +503,7 @@ def _actor(imp: Imported, node: gltf.Node, m: gltf.Mat, models: dict[int, tuple]
     expect(not unknown, f"actor {node.name!r}: unknown properties {unknown}")
     fields.update({k: int(v) for k, v in ex.items()})
     imp.level.actor(type_, pos, state, pointers, **fields)
+    return kind
 
 
 def _material_texture(
@@ -377,8 +536,8 @@ def _ground_code(
     if mat is None:
         return None
     kind = conventions.GROUND.get(mat.extras)
-    if kind is None and conventions.base_name(mat.name).startswith(conventions.HAZARD_NAME):
-        kind = "hazard"
+    if kind is None:
+        kind = conventions.ground_by_name(mat.name)
     if kind is None:
         return None
     ground = None
@@ -407,6 +566,7 @@ def _add_mesh(
 ) -> None:
     g, lvl = imp.gltf, imp.level
     pose = g.pose()
+    drawn: list[_Drawn] = []
     for prim in g.meshes[g.nodes[k].mesh or 0][1]:
         mat = g.materials[prim.material] if prim.material is not None else None
         extras = mat.extras if mat else {}
@@ -420,25 +580,90 @@ def _add_mesh(
         pts = [imp.to_world(p) for p in g.posed_positions(k, prim, pose, world)]
         ipts = [(round(x), round(y), round(z)) for x, y, z in pts]
         cols = [_color(prim.colors[i] if prim.colors else None, factor) for i in range(len(pts))]
+        uvs = prim.uvs or [(0.0, 0.0)] * len(pts)
         for a, b, c in prim.tris:
             tri = (ipts[a], ipts[b], ipts[c])
-            color = {ipts[a]: cols[a], ipts[b]: cols[b], ipts[c]: cols[c]}
-            uvs = prim.uvs or [(0.0, 0.0)] * len(pts)
-            for piece, puv in split_uv_tri(tri, (uvs[a], uvs[b], uvs[c])):
-                if render:
-                    face = geom_chunks.Face(
-                        # (0, 1, 2) clockwise seen from the front, as the disc's
-                        (piece[0], piece[2], piece[1]),
-                        tuple(_nearest(color, v) for v in (piece[0], piece[2], piece[1])),
-                        texture=texture,
-                        flags=flags,
-                    )
-                    if source is None:
-                        lvl.add_face(face)
-                    else:
-                        lvl.add_uv_face(face, source, (puv[0], puv[2], puv[1]))
-                if collide:
+            # cut only what does not fit whole: pieces cost collision slots, and
+            # drawn ones a baked texture each (their UVs match no other's)
+            if collide:
+                whole = _fits(tri, COLLISION_SPAN)
+                for piece in [tri] if whole else split_tri(tri):
                     lvl.add_collision_tri(piece, code)
+            if render:
+                color = {ipts[a]: cols[a], ipts[b]: cols[b], ipts[c]: cols[c]}
+                uv = (uvs[a], uvs[b], uvs[c])
+                drawn.append(_Drawn(tri, uv, color, texture, flags, source))
+    for d, cut in zip(drawn, _drawn_cuts(drawn), strict=True):
+        for piece, puv in split_uv_tri(d.tri, d.uvs) if cut else [(d.tri, d.uvs)]:
+            face = geom_chunks.Face(
+                # (0, 1, 2) clockwise seen from the front, as the disc's
+                (piece[0], piece[2], piece[1]),
+                tuple(_nearest(d.color, v) for v in (piece[0], piece[2], piece[1])),
+                texture=d.texture,
+                flags=d.flags,
+            )
+            if d.source is None:
+                lvl.add_face(face)
+            else:
+                lvl.add_uv_face(face, d.source, (puv[0], puv[2], puv[1]))
+
+
+@dataclass
+class _Drawn:
+    """A mesh triangle to draw, before any cut."""
+
+    tri: tuple[Vec3, Vec3, Vec3]
+    uvs: uvbake.TriUV
+    color: dict[Vec3, Rgb]
+    texture: int
+    flags: int
+    source: int | None
+
+
+def _drawn_cuts(drawn: list[_Drawn]) -> list[bool]:
+    """Which of a mesh's drawn triangles to cut on the grid: those too big for a
+    chunk, and any sharing a grid-crossing edge with one cut (which gains
+    corners along it), so no corner lands mid-edge of a whole neighbour (a
+    T-junction, drawn as a crack). Neighbours in other meshes are not seen."""
+    by_edge: dict[frozenset[Vec3], list[int]] = {}
+    for n, d in enumerate(drawn):
+        for e in _grid_edges(d.tri):
+            by_edge.setdefault(e, []).append(n)
+    cut = [not _fits(d.tri, CHUNK_SPAN) for d in drawn]
+    todo = [n for n, c in enumerate(cut) if c]
+    while todo:
+        for e in _grid_edges(drawn[todo.pop()].tri):
+            for m in by_edge[e]:
+                if not cut[m]:
+                    cut[m] = True
+                    todo.append(m)
+    return cut
+
+
+def _grid_edges(tri: tuple[Vec3, Vec3, Vec3]) -> list[frozenset[Vec3]]:
+    """``tri``'s edges that cross a ``SPLIT_GRID`` plane (and so gain a corner
+    when it is cut)."""
+    out = []
+    for p, q in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
+        # a plane strictly between the ends, as split_uv_tri finds them
+        if any(
+            min(p[a], q[a]) // SPLIT_GRID + 1 < -(-max(p[a], q[a]) // SPLIT_GRID) for a in range(3)
+        ):
+            out.append(frozenset((p, q)))
+    return out
+
+
+# the x, y, z extents a triangle fits whole, with margin for the 16-unit snap
+COLLISION_SPAN = tuple(
+    s - geom_collision.UNIT
+    for s in (geom_collision.MAX_XY_SPAN, geom_collision.MAX_XY_SPAN, geom_collision.MAX_Z_SPAN)
+)
+CHUNK_SPAN = tuple(s - geom_chunks.UNIT for s in geom_chunks.SPAN)
+
+
+def _fits(tri: tuple[Vec3, Vec3, Vec3], span: tuple[int, ...]) -> bool:
+    """``tri``'s extent is within ``span`` on every axis."""
+    return all(max(p[a] for p in tri) - min(p[a] for p in tri) <= span[a] for a in range(3))
 
 
 def _nearest(colors: dict[Vec3, Rgb], v: Vec3) -> Rgb:
@@ -525,9 +750,10 @@ def _to_world_affine(imp: Imported, m: gltf.Mat) -> Affine:
 # ---- actor models ----------------------------------------------------------------
 
 # An actor model's full vertex holds 11-bit signed x / y / z fields; drawn,
-# x and y are 2**scale world units each and z (doubled by the reader)
-# 2**(scale + 1) (AnimFields.scale; measured against world geometry).
+# x and y are 2**scale world units each and z 2**(scale + 2) (AnimFields.scale):
+# the reader takes z from bits 0..11, a bit below the field, and doubles it.
 MODEL_FIELD = 1023
+MAX_MODEL_VERTS = 0xFF  # AnimFields.verts_near / verts_far are bytes
 
 
 @dataclass
@@ -565,7 +791,7 @@ def bake(
     world units (``scale`` per metre). Faces of a material with a base-colour
     image are textured through their UVs (one image per model, up to
     256 x 256, quantized to 16 colours); ``hit_radius`` is the collision
-    sphere (None: from the extent)."""
+    sphere (None: from the extent; 0: no collision model)."""
     n = g.nodes[node]
     expect(n.mesh is not None, f"model {n.name!r} is not a mesh")
     prims = g.meshes[n.mesh or 0][1]
@@ -594,10 +820,11 @@ def bake(
             for v in (a, b, c):
                 col = _color(prim.colors[v] if prim.colors else None, factor)
                 ci.append(colors.setdefault(col, len(colors)))
-            # model z grows downward: the mirror flips the winding back
-            face = mesh.Face((base + a, base + c, base + b), (ci[0], ci[2], ci[1]))
+            # model z grows downward, mirroring the winding, and the game winds
+            # triangles opposite to quads (as every disc model does): the two cancel
+            face = mesh.Face((base + a, base + b, base + c), (ci[0], ci[1], ci[2]))
             if textured and texture is not None and prim.uvs is not None:
-                uvs = [_texel(prim.uvs[v], texture, n.name) for v in (a, c, b)]
+                uvs = [_texel(prim.uvs[v], texture, n.name) for v in (a, b, c)]
                 face.flags |= mesh.FACE_TEXTURED
                 face.texture = mesh.FaceTexture(0, 0, (*uvs, uvs[2]))
             faces.append(face)
@@ -633,7 +860,7 @@ def bake(
     xy = max((max(abs(p[0]), abs(p[1])) for p in pts), default=1.0)
     z = max((abs(p[2]) for p in pts), default=1.0)
     shift = 0
-    while xy / (1 << shift) > MODEL_FIELD - 1 or z / (2 << shift) > MODEL_FIELD - 1:
+    while xy / (1 << shift) > MODEL_FIELD - 1 or z / (4 << shift) > MODEL_FIELD - 1:
         shift += 1
     expect(shift < 8, f"model {n.name!r} is too big")
     return Baked(_model(faces, list(colors), frames, order, shift, hit_radius), texture)
@@ -670,15 +897,16 @@ def _model(
         refs = []
         for f in fs:
             verts = [
-                _full(round(x / (1 << shift)), round(y / (1 << shift)), round(z / (2 << shift)))
+                _full(round(x / (1 << shift)), round(y / (1 << shift)), round(z / (4 << shift)))
                 for x, y, z in f
             ]
             blocks.append(model_codec.ActorVerts(list(verts)))
             refs.append(model_codec.ActorFrame(len(blocks) - 1, shadow=16, collision=4))
         nv = len(fs[0])
+        expect(nv <= MAX_MODEL_VERTS, f"a model with {nv} vertices; at most {MAX_MODEL_VERTS}")
         fields = model_codec.AnimFields(
             len(colors), scale=shift, short_shift=2,
-            # the disc's: about the largest of x, y and doubled z, / 16
+            # the disc's: about the largest of x, y and z, / 16
             radius=min(0xFF, max(1, math.ceil(extent / (1 << shift) / 16))),
             verts_near=nv, verts_far=nv, depth_scale=1, progress_per_tick=0x20,
         )  # fmt: skip
@@ -692,9 +920,9 @@ def _model(
         blocks.append(model_codec.ActorAnim(fields, 0, 1, frames=list(refs)))
         anims.append(len(blocks) - 1)
     hit = hit_radius if hit_radius is not None else max(64, round(extent))
-    shape = mesh.CollisionShape(mesh.SHAPE_SPHERE, hit, mesh.SHAPE_LAST)
-    blocks.append(mesh.CollisionModel(hit, [shape]))
-    collision: list[model_codec.CollisionRef | None] = [
-        model_codec.CollisionRef(len(blocks) - 1)
-    ] + [None] * 7
+    collision: list[model_codec.CollisionRef | None] = [None] * 8
+    if hit > 0:  # 0: no collision model, nothing touches or hits it
+        shape = mesh.CollisionShape(mesh.SHAPE_SPHERE, hit, mesh.SHAPE_LAST)
+        blocks.append(mesh.CollisionModel(hit, [shape]))
+        collision[0] = model_codec.CollisionRef(len(blocks) - 1)
     return model_codec.Model(bytes(range(16)), collision, anims, 0, blocks)

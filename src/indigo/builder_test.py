@@ -17,6 +17,7 @@ from indigo.builder import (
     Level,
     translate,
 )
+from indigo.geom import chunks as geom_chunks
 from indigo.geom import textures as geom_textures
 from indigo.geom.collision import CELL
 from indigo.geom.textures import checker
@@ -233,3 +234,16 @@ def test_texture_budget_names_its_users() -> None:
     # a detail face's texture index is 7 bits
     with pytest.raises(FormatError, match=r"131 world textures, at most 128"):
         imp.level.build()
+
+
+def test_too_many_lossless_chunks_fall_back_to_simplified_ones() -> None:
+    # 6000 unshared triangles in one group: some 285 lossless chunks (64
+    # vertices each), so the far meshes are simplified instead
+    faces = [
+        geom_chunks.Face(((x, y, 0), (x + 64, y, 0), (x, y + 64, 0)), [(128, 128, 128)] * 3)
+        for x in range(0, 75 * 128, 128)
+        for y in range(0, 80 * 128, 128)
+    ]
+    chunks, _, _ = Level().split_chunks(faces, [(0, -1)] * len(faces))
+    assert len(chunks) <= geom_chunks.MAX_CHUNKS
+    assert sum(len(c.detail.faces) for c in chunks) == len(faces)

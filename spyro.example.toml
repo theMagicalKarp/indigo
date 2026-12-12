@@ -1,0 +1,19 @@
+# open-spyro's settings for `indigo play` (passed as --config). `indigo play`
+# copies this to spyro.toml (gitignored) if it is missing; edit that copy. See
+# open-spyro's own spyro.example.toml for every key. indigo sets the disc and debug.start
+# itself, and extra `indigo play` arguments (--set video.fps=60, ...) win.
+
+[video]
+resolution_scale = 2
+aspect = "21:9"
+fps = 120
+interpolate = true
+
+[input]
+pad = "analog"
+
+[input.camera]
+mode = "analog"
+
+[debug]
+log_level = "info"

@@ -19,12 +19,12 @@
 				1,
 				0,
 				7.549790126404332e-08,
-				0
+				6.208816927255612e-08
 			],
 			"translation":[
+				4.1074246226457944e-09,
 				0,
-				0,
-				-0.11999999731779099
+				-0.11999998241662979
 			]
 		},
 		{
@@ -33,12 +33,12 @@
 				1,
 				0,
 				7.549790126404332e-08,
-				0
+				6.208816927255612e-08
 			],
 			"translation":[
+				-4.107425066735004e-09,
 				0,
-				0,
-				0.11999999731779099
+				0.11999998241662979
 			]
 		},
 		{
@@ -47,6 +47,12 @@
 				1
 			],
 			"name":"body",
+			"rotation":[
+				-8.557136332854043e-09,
+				1.7114272665708086e-08,
+				-2.928983286277023e-16,
+				1
+			],
 			"translation":[
 				0,
 				0.30000001192092896,
@@ -54,6 +60,9 @@
 			]
 		},
 		{
+			"extras":{
+				"poliigon_props":{}
+			},
 			"mesh":0,
 			"name":"Walker",
 			"skin":0
@@ -63,6 +72,9 @@
 				3,
 				2
 			],
+			"extras":{
+				"poliigon_props":{}
+			},
 			"name":"WalkerRig"
 		}
 	],
@@ -72,63 +84,63 @@
 				{
 					"sampler":0,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":1,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":2,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"scale"
 					}
 				},
 				{
 					"sampler":3,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":4,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":5,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"scale"
 					}
 				},
 				{
 					"sampler":6,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":7,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":8,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"scale"
 					}
 				}
@@ -187,63 +199,63 @@
 				{
 					"sampler":0,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":1,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":2,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"scale"
 					}
 				},
 				{
 					"sampler":3,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":4,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":5,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"scale"
 					}
 				},
 				{
 					"sampler":6,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":7,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":8,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"scale"
 					}
 				}
@@ -302,63 +314,63 @@
 				{
 					"sampler":0,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":1,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":2,
 					"target":{
-						"node":2,
+						"node":0,
 						"path":"scale"
 					}
 				},
 				{
 					"sampler":3,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":4,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":5,
 					"target":{
-						"node":0,
+						"node":1,
 						"path":"scale"
 					}
 				},
 				{
 					"sampler":6,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"translation"
 					}
 				},
 				{
 					"sampler":7,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"rotation"
 					}
 				},
 				{
 					"sampler":8,
 					"target":{
-						"node":1,
+						"node":2,
 						"path":"scale"
 					}
 				}
@@ -473,14 +485,14 @@
 			"componentType":5126,
 			"count":96,
 			"max":[
-				0.4000000059604645,
-				0.800000011920929,
-				0.20000000298023224
+				0.40000003576278687,
+				0.8000000715255737,
+				0.20000001788139343
 			],
 			"min":[
 				-0.25,
 				0,
-				-0.20000000298023224
+				-0.20000001788139343
 			],
 			"type":"VEC3"
 		},
@@ -525,10 +537,10 @@
 			"componentType":5126,
 			"count":3,
 			"max":[
-				0.4
+				0.40000001589457196
 			],
 			"min":[
-				0.03333333333333333
+				0.033333336313565574
 			],
 			"type":"SCALAR"
 		},
@@ -591,10 +603,10 @@
 			"componentType":5126,
 			"count":3,
 			"max":[
-				1.0333333333333334
+				1.0333333015441895
 			],
 			"min":[
-				0.03333333333333333
+				0.033333336313565574
 			],
 			"type":"SCALAR"
 		},
@@ -657,10 +669,10 @@
 			"componentType":5126,
 			"count":5,
 			"max":[
-				0.5666666666666667
+				0.5666666825612386
 			],
 			"min":[
-				0.03333333333333333
+				0.033333336313565574
 			],
 			"type":"SCALAR"
 		},

@@ -16,11 +16,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from indigo import config, game
+from indigo.binio import expect
 
 RAM_BASE = 0x80000000
 RAM_SIZE = 0x200000
 PROBE_EVERY = 25
 GS_GAMEPLAY = 0
+ACTOR_SIZE = 0x58  # an actor record
+ACTOR_MODE = 0x48  # Actor.mode
+ACTOR_MODE_DORMANT = 0x80  # and above: despawned
+PROBE_ACTORS = 64  # the actors a probe reads the mode of
 
 Script = list[tuple[int, str, int]]  # (VSync, buttons, hold VSyncs)
 
@@ -54,6 +59,15 @@ class Probe:
     gems: int  # g_nTotalTreasureCollected
     vis_zone: int  # g_nCameraVisZone (-1: none, every chunk drawn)
     drawn: bytes  # g_abWorldChunkDrawn: per world chunk, drawn this frame
+    lives: int  # g_nExtraLives
+    key: int  # g_nLevelKeyState: 0 none, 1 carried, 2 its chest opened, 3 reward taken
+    modes: bytes  # Actor.mode of the level's first PROBE_ACTORS actors
+
+    def actor_gone(self, index: int) -> bool:
+        """Whether actor ``index`` of the level's list is despawned (broken,
+        collected, killed)."""
+        expect(index < len(self.modes), f"actor {index}: only the first {PROBE_ACTORS} are probed")
+        return self.modes[index] >= ACTOR_MODE_DORMANT
 
     @classmethod
     def read(cls, vsync: int, ram: bytes, syms: dict[str, int]) -> Probe:
@@ -61,6 +75,8 @@ class Probe:
             return struct.unpack_from("<i", ram, syms[name] - RAM_BASE + off)[0]
 
         player = "g_anSpyroWorldPosBlock"
+        actors = word("g_pActorListBase") & (RAM_SIZE - 1)
+        modes = bytes(ram[actors + k * ACTOR_SIZE + ACTOR_MODE] for k in range(PROBE_ACTORS))
         return cls(
             vsync,
             word("g_nGamestate"),
@@ -71,6 +87,9 @@ class Probe:
             word("g_nTotalTreasureCollected"),
             word("g_nCameraVisZone"),
             ram[syms["g_abWorldChunkDrawn"] - RAM_BASE :][:0x100],
+            word("g_nExtraLives"),
+            word("g_nLevelKeyState"),
+            modes,
         )
 
     def describe(self, names: dict[int, str]) -> str:

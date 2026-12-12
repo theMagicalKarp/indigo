@@ -1,0 +1,3 @@
+# A broken chest's chip or sparkle (types 257, 309, 425)
+anims = [""]
+hit_radius = 40

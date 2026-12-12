@@ -46,7 +46,10 @@ the same check and warns.
 native build (the `native` input, see the README) windowed, straight into the level. With
 `--watch` it rebuilds and relaunches whenever a file of the level or an
 engine texture changes; a level that fails to build prints why and waits for
-the next save. Extra arguments go to the game (`--frames 600`, ...).
+the next save. The game's settings (resolution, aspect, fps, input) come from
+`spyro.toml` at the repo root (gitignored; the first `indigo play` copies it from
+the committed `spyro.example.toml`). Extra arguments go to the game and override it
+(`--frames 600`, `--set video.fps=60`, ...).
 
 ### Exporting by hand
 
@@ -136,6 +139,8 @@ from its name (case-insensitive; Blender's `.001` suffixes are ignored):
 | --- | --- | --- | --- |
 | `indigo` | string | its name | the object's role (below); one of `"render"`, `"collision"`, `"model"`, `"spawn"`, `"gem"`, `"actor"`, `"point"` |
 | `value` | int | `1` | on a `gem`: what it is worth; one of `1`, `2`, `5`, `10`, `25` |
+| `indigo_zone` | int | `0` | a mesh's visibility zone (0, 1, ... with no gaps): while the camera is over a zone's ground, only the zones it sees are drawn |
+| `indigo_sees` | int[] | its own zone | the zones drawn from this mesh's zone (the union over the zone's meshes) |
 <!-- END conventions:object -->
 
 **Actors** face the empty's +X. Their properties:
@@ -144,11 +149,12 @@ from its name (case-insensitive; Blender's `.001` suffixes are ignored):
 | Property | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `type` | int |  | the actor type id (required) |
-| `model` | string |  | what the type draws with: a model asset (`actors/walker`) or an `indigo = "model"` mesh in the scene (`WalkerModel`) |
+| `model` | string | the type's (below) | what the type draws with: a model asset (`actors/walker`) or an `indigo = "model"` mesh in the scene (`WalkerModel`) |
 | `anims` | names | the model asset's `model.toml` | the action per model animation (`""` keeps the rest pose), padded with rest poses to the type's animation count |
 | `anim_count` | int | the type's (below), else as many as `anims` | the model animations the type plays |
 | `path` | names |  | a path actor's route: the objects it walks between |
-| `state` | string |  | any other actor's state block, as hex bytes |
+| `state` | string | the type's (below) | any other actor's state block, as hex bytes |
+| `key` | string | the scene's only key | a locked chest's key: the key actor's name |
 <!-- END conventions:actor -->
 
 Record fields by name override the type's defaults (below), which override
@@ -162,9 +168,15 @@ Types the importer knows (others take only what the scene gives, `state` as
 hex bytes):
 
 <!-- BEGIN conventions:actor-types -->
-| `type` | Kind | Animations | Field defaults | `path` |
-| --- | --- | --- | --- | --- |
-| 114 | path enemy | 10 | `render_list` `32`, `cull_radius` `32`, `update_dist` `96`, `ground_code` `-0x80000000` | yes |
+| `type` | Kind | What | Animations | `model` | Host levels | Field defaults |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14 | extra life | a 1-up lying here: touching it adds a life | 1 | `actors/extra_life` | any | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `tint_mode` `12` |
+| 114 | path enemy | walks its path; flame or charge it | 10 |  | 10 | `render_list` `32`, `cull_radius` `32`, `update_dist` `96`, `ground_code` `-0x80000000` |
+| 173 | key | touched, the player carries it to the level's locked chest | 0 | resident | 10..15, 20..25, 30..35, 40..45, 50..55, 60..64 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000` |
+| 174 | locked chest | opens when the player walks up facing it carrying its key (a supercharge bursts it too); drops `drop_kind` | 1 | `actors/locked_chest` | 11, 12, 20, 21, 23, 24, 30, 40, 43, 44, 52, 54, 61 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `87` |
+| 194 | flammable chest | flame or charge breaks it; drops `drop_kind` | 1 | `actors/wood_chest` | 10..14, 20..24, 30..34, 40..44, 50..54, 60..64 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `85` |
+| 195 | metal chest | flame only rattles it; a charge breaks it; drops `drop_kind` | 1 | `actors/metal_chest` | 11, 13, 14, 20..24, 30..34, 40..44, 50..54, 60..64 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `85` |
+| 421 | life chest | lifts its lid now and then to show its 1-up; any hit breaks it and drops `drop_kind` | 2 | `actors/life_chest` | 10..13, 20..23, 30, 31, 33, 40..44, 50..54, 61, 62 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `14` |
 <!-- END conventions:actor-types -->
 
 `model` names what the actor's type draws with: a model asset
@@ -173,7 +185,36 @@ scene (`model = "WalkerModel"`). `anims = ["Idle", "Walk"]` names the action
 for each model animation (`""` keeps the rest pose), overriding an asset's
 list; it is padded with rest poses to the type's animation count (10 for the
 path enemy). All actors of one type must name the same model. A model's
-vertices are relative to its own origin, facing +X.
+vertices are relative to its own origin, facing +X. A known type without a
+`model` draws with its own (the table's), and the models of what its code
+spawns come along: a chest's shards (`actors/plank`, `actors/chip`), the
+life chest's 1-up (`actors/extra_life`, `actors/life_chest_rider`).
+
+### Chests, keys and 1-ups
+
+Place an empty with `indigo = "actor"` and just a `type`: everything else
+(state, fields, models) is the type's. Each drops `drop_kind` when it breaks:
+an actor type, `0x53`..`0x57` for a gem worth 1..25 or `14` for a 1-up
+(`255` rolls Sparx food or a butterfly, whose models a level does not carry:
+avoid it).
+
+- **Flammable chest** (`type = 194`): flame or charge breaks it.
+- **Metal chest** (`type = 195`): flame only rattles it; a charge (or
+  supercharge) breaks it.
+- **Key** (`type = 173`) and **locked chest** (`type = 174`): touching the
+  key picks it up; walking up to the chest carrying it, facing it while it
+  faces you (turn the empty's +X towards the approach), flies the key into
+  the lock and bursts the chest (a supercharge bursts it at once). With one
+  key in the level every locked chest takes it; with more, give the chest
+  `key = "<the key's name>"`. The game tracks one key per level.
+- **Life chest** (`type = 421`): every few seconds it rattles and lifts its
+  lid to show its 1-up; any hit breaks it and drops the 1-up.
+
+Every actor runs in its host level's overlay (`indigo_level`), and only some
+overlays have the code for each type: the table's host levels. The importer
+refuses a type the host cannot run. Level 10 (the playground's) has no
+locked or metal chest; level 11 runs all of them (`levels/objects`), but not
+the path enemy.
 
 ## Actor models
 
@@ -183,7 +224,8 @@ uses them:
 
 ```toml
 anims = ["Idle", "Idle", "Idle", "Walk", "Idle", "Walk", "Idle", "Hit", "Hit", "Hit"]
-hit_radius = 400   # collision sphere, world units; omitted: from the extent
+hit_radius = 400   # collision sphere, world units; omitted: from the extent;
+                   # 0: no collision (nothing touches or hits it)
 fps = 15           # baking rate
 mesh = "Walker"    # the mesh object; omitted: the file's only mesh
 ```
@@ -227,7 +269,7 @@ Custom properties on a material (the Material tab):
 <!-- BEGIN conventions:material -->
 | Property | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `indigo_ground` | string or int | a material named `Hazard...`: `"hazard"` | its triangles' ground: `"hazard"` (below) or a trigger region type |
+| `indigo_ground` | string or int | a material named `Hazard...` / `Booster...`: that ground | its triangles' ground: `"hazard"` (below) or a trigger region type |
 | `indigo_trigger_data` | int[] | the ground's (below); none for a type number | the trigger region's data |
 | `indigo_collide` | bool | `true` | false: drawn, not solid |
 | `indigo_render` | bool | `true` | false: solid, not drawn |
@@ -237,6 +279,7 @@ Custom properties on a material (the Material tab):
 | `indigo_ground` | Trigger type | Default data | Data |
 | --- | --- | --- | --- |
 | `"hazard"` | 0 | `[0, 0]` | `[instant death, kind]`. Instant death 0: entering costs one health and the player has about a second to jump out (Cross) before it kills them; nonzero: entering kills. Kind 0, 1 or 2 only picks the splash and death effects (actor types 477 / 405, 363 / 364, 507 / 508). |
+| `"booster"` | 4 | `[]` | none: a booster pad (below) |
 <!-- END conventions:grounds -->
 
 ### Water, lava and other hazards
@@ -260,6 +303,18 @@ another, give the hazard material to a `collision` mesh (`indigo =
 to jump out; `[1, 0]` kills on contact. Use a separate material per
 behaviour: each distinct ground is its own trigger region (at most 63 per
 level).
+
+### Booster pads
+
+A **booster pad** speeds a charge into a supercharge: give a downhill ramp's
+material `indigo_ground = "booster"`, or name the material `Booster...`. A
+charge (Square) held on it gains speed as it drops, and once it is fast
+enough it becomes a supercharge, which carries on along the flat for as long
+as Square is held and breaks what it hits. Speed comes from the drop, not the
+pad: a charge reaches a supercharge after about 2.2 m of it, so give the ramp
+at least that (`levels/objects` drops 3 m over 6 m). Flat booster ground does
+nothing on its own. As with hazards, the ground has to be on solid
+triangles.
 
 ## Animation
 
@@ -297,15 +352,23 @@ mesh object's world-space bounds on the axis the key reads; a bare
 floor: a reference there adds the player's standing height.
 
 **Checks** read the last probe of the run: `gems` (total collected),
-`health`, `vis_zone`, `state` (a `SPYRO_ST_*` name such as `"IDLE"`),
-`airborne` (true / false), `x_between` / `y_between` / `z_between` (the player's
-centre, inclusive). Every run also has to reach gameplay, not crash or hang,
-and end with the player standing on the `end_z` floor.
+`health`, `lives`, `key` (0 none, 1 carried, 2 its chest opened, 3 the
+chest's reward taken), `vis_zone`, `state` (a `SPYRO_ST_*` name such as
+`"IDLE"`), `airborne` (true / false), `x_between` / `y_between` / `z_between`
+(the player's centre, inclusive). Over the whole run (a probe every 25
+VSyncs): `seen_states` (states some probe was in, `["SUPERCHARGE"]`), `gone`
+(actors despawned by the end: broken, collected, killed) and `intact`
+(`[["MetalChest", 325]]`: still there at that VSync's probe). Every run also
+has to reach gameplay, not crash or hang, and end with the player standing
+on the `end_z` floor.
 
 ## Engine limits
 
 - **Collision triangles** span at most 4080 units on each axis; the importer
-  splits bigger ones (more triangles, same shape).
+  cuts bigger ones on a 2 m world grid (more triangles, same shape). Faces
+  sharing an edge with a cut triangle are cut at the same points, so no seams
+  open. Keep the mesh's own vertices merged too: a vertex in the middle of a
+  neighbour's edge (a T-junction) shows as a crack in game.
 - **Textures**: the level's two texture pages hold 960 32 x 32 slots and 256
   palettes (one per texture). The engine textures take the first four slots,
   each model texture a block of them (a 256 x 256 one takes 64), the world
@@ -313,7 +376,7 @@ and end with the player standing on the `end_z` floor.
   with the slots needed and its biggest users.
 - **World textures**: at most 128 per level (whole-face tiles plus baked UV
   textures).
-- **Actor models**: at most 511 vertices and 511 distinct colours; vertices
+- **Actor models**: at most 255 vertices (a flat-shaded box exports 24) and 511 distinct colours; vertices
   within about +-1023 x 2^7 units of the model's origin (the importer picks
   the finest scale that fits).
 - **Overlapping coplanar faces** z-fight: cut a hole in the floor under a
@@ -352,8 +415,11 @@ lowercased without `ACTOR_TYPE_` (`gem_1`, `gem_2`, `gem_5`, `gem_10`,
 `hud_dragon_icon`, `glyph_bang`, ...), or `digit_0` .. `digit_9` and
 `letter_a` .. `letter_z`. One mesh, standing on its origin, facing +X. These
 are tiny: a vertex is a signed byte, 4 world units, so a model reaches at most
-0.5 m from its origin; at most 255 vertices and faces. No textures: each
-corner takes its vertex colour times the base colour. `model.toml` may set
+0.5 m from its origin; at most 255 vertices and faces. No textures. Shading
+follows Blender's: a face shaded flat is lit by its normal and tinted by the
+game (gems by value), ignoring colours, as the disc's gems, keys and letters; a
+face shaded smooth is unlit, each corner its vertex colour times the base
+colour. `model.toml` may set
 `shadow` (drop-shadow size, default 16). The five gems are assets.
 
 ## Asset rules

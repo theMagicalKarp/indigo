@@ -49,7 +49,7 @@ def _zones(r: run.RunResult) -> list[str]:
     out = []
     if start.vis_zone != 0:
         out.append(f"camera zone {start.vis_zone} in room A, not 0")
-    elif not all(start.drawn[c] for c in room_a):
+    elif not any(start.drawn[c] for c in room_a):  # those behind the camera are culled
         out.append("room A not drawn from inside it")
     if end.vis_zone != 1:
         out.append(f"camera zone {end.vis_zone} deep in room B, not 1")

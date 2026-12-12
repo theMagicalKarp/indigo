@@ -10,7 +10,9 @@ SYMBOLS: dict[str, int] = {
     "g_anSpyroWorldPosBlock": 0x80078A58,
     "g_nActiveLevelId": 0x8007596C,
     "g_nCameraVisZone": 0x80076E24,
+    "g_nExtraLives": 0x8007582C,
     "g_nGamestate": 0x800757D8,
+    "g_nLevelKeyState": 0x80075830,
     "g_nTotalTreasureCollected": 0x80075860,
     "g_pActorListBase": 0x80075828,
 }

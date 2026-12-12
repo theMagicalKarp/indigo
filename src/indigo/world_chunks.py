@@ -34,8 +34,14 @@ Detail face: word 0 = vertex indices (four bytes), word 1 = colour indices
 with the texture then in the signed top byte, -1 = untextured), UV rotation
 (bits 8..9) and ``tex_aux`` (bits 10..23); word 3 = flags (bits 0..7: 0x1 far
 OT, 0x2 flipped winding, 0x4 double-sided, 0x38 depth bias, 0x80 ...) and
-``aux`` (bits 8..31). The two aux fields are not decoded yet (they feed the
-quad-subdivision path).
+``aux`` (bits 8..31).
+
+Edge neighbours: word 2 bits 20..31 and word 3 bits 8..19 and 20..31 (and,
+on a quad, word 2 bits 8..19) are signed offsets, one per edge, from the
+face's slot in ``RenderWorldChunks``' per-face flag table to the slot of the
+face across that edge (0: none). A chunk's ``ot_offset`` is its first face's
+slot. The renderer marks how far it subdivided each face there and stitches
+edges whose neighbour differs; ``geom.chunks.link_faces`` has the edge order.
 """
 
 from __future__ import annotations

@@ -1,0 +1,3 @@
+# The flammable chest (type 194): flame or charge breaks it
+anims = [""]
+hit_radius = 420

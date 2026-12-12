@@ -88,6 +88,7 @@ pauses on an unplugged pad.
 | `portal`   | 10 + 11 | portal with a guide actor into a second synthetic level: the transition streams it in, the player lands in it |
 | `lift`     | 10         | lift (chunk vertex keyframes + collision morph) carries the player up to a ledge; animated floor texture |
 | `playground` | 10         | asset level (`assets/levels/playground/`), the starter level to edit: three floors joined by ramps, a gem trail, stepping stones, a hazard pool, a lift, two path enemies (the `walker` model asset); runs the trail into the deck's back wall |
+| `objects`  | 11         | asset level (`assets/levels/objects/`): a booster ramp into a supercharge, then a walled gallery of a metal chest (flame only rattles it, a charge breaks it), a flammable chest (flamed), the key and its locked chest, and a life chest (flamed, its 1-up collected) |
 | `arena`    | 10         | asset level (`assets/levels/arena/`): gems, a drawn-only arch, a ramp to a ledge, a hazard pool, an invisible fence, a rising platform and a spinner (object animations), the path enemy (the `walker` model asset) |
 
 A scenario module (`src/indigo/scenarios/<name>.py`) defines `SCENARIO`: the
@@ -171,7 +172,8 @@ lvl.add_model(114, imp.model("EnemyModel", ["Squash", None, ...]))
 
 The importer reads glTF 2.0 with no dependencies (accessors via `struct`, PNG
 textures via `src/indigo/png.py`) and turns a scene into builder calls: meshes
-into world geometry (big triangles split to the collision limits), empties
+into world geometry (big triangles cut on a 2 m world grid to the collision
+limits, so neighbours share their cuts and no seams open), empties
 into the spawn point, gems, actors and named points, actions into moving
 platforms and actor model animations, materials into textures and ground
 codes. The scene conventions (roles, custom properties, units, limits) are
@@ -235,6 +237,16 @@ enforce them.
 
 - The two texture pages (VRAM x 512–1023) also hold the player's textures: each
   level carries its own copy.
+- A world texture's CLUT owns a 16-row band: its palette, then 15 rows fading
+  to grey 128. `RenderWorldChunks` draws a far face it does not subdivide with
+  the LOD record's first pair and adds 0..15 to that pair's CLUT row as the
+  face nears the subdivision distance (`t0 << 22` on the UV word, around
+  0x80027060); past it, the second pair with no offset. The original disc
+  stacks its palettes at rows 448, 464, 480 and 496 for this. A palette packed
+  alone on its row makes distant faces sample the palettes below it, or texel
+  data once the row wraps past 511: a wrong, noisy texture that comes right up
+  close. Model CLUTs are read as is, so `geom/textures.py` packs 16 of them to
+  a band column.
 - Sound samples open with a silent block; one-shots end with an end block
   and a trailer, loops with loop-start / loop / loop-end flags.
 

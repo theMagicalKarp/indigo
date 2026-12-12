@@ -15,7 +15,13 @@ texture the builder points all 21 detail pairs (whole texture, 2 x 2 and
 repeats it on each sub-tile. A UV-baked record (``uvbake``) instead points
 its sub-tile pairs into a 64 x 64 detail image.
 
-CLUTs fill rows from the bottom of the second page upwards.
+CLUTs fill the bottom of the second page in 16-row bands, from the bottom band
+upwards. A world texture's CLUT takes a band column: its palette, then 15 rows
+fading to grey 128. ``RenderWorldChunks`` draws a far, unsubdivided face with
+its LOD record's first pair and adds 0..15 to that pair's CLUT row as the face
+nears the subdivision distance (and the disc lays its palettes out so), so a
+lone palette row would have the face sample whatever lies below it. A model's
+CLUT is read as is; 16 of them share a band column.
 """
 
 from __future__ import annotations
@@ -36,7 +42,9 @@ TEX = 32  # texels per texture edge
 COLORS = 16  # 4-bit CLUT
 TPAGE_COLUMN = 64  # VRAM pixels per texture-page column
 TPAGE_FLAGS = 0x8000  # set on every disc LOD record's tpage word
-CLUT_ROWS = 8  # VRAM rows reserved for CLUTs at the bottom of page 1
+FADE_ROWS = 16  # a world CLUT's band: the palette, then rows fading to FADE_TO
+FADE_TO = (128, 128, 128)  # texture grey: the face draws in its vertex colour
+CLUTS_PER_ROW = PAGE_W // COLORS
 
 
 @dataclass
@@ -140,11 +148,20 @@ class Packed:
 Slot = tuple[int, int, int, int]  # page, column, row, slot within the row
 
 
-def _slots() -> list[Slot]:
-    """Every 32 x 32 4-bit texture slot, in fill order."""
+def _clut_slot_rows(world: int, models: int) -> int:
+    """32-texel slot rows page 1 gives up to the CLUT bands of ``world`` world
+    textures and ``models`` model textures (at least one)."""
+    columns = world + -(-models // FADE_ROWS)
+    bands = -(-columns // CLUTS_PER_ROW)
+    return max(1, -(-bands * FADE_ROWS // TEX))
+
+
+def _slots(clut_rows: int = 1) -> list[Slot]:
+    """Every 32 x 32 4-bit texture slot, in fill order, page 1 keeping its last
+    ``clut_rows`` slot rows for CLUTs."""
     out = []
     for page in range(2):
-        rows = PAGE_H // TEX - (1 if page == 1 else 0)  # page 1 keeps its last row for CLUTs
+        rows = PAGE_H // TEX - (clut_rows if page == 1 else 0)
         for col in range(PAGE_W // TPAGE_COLUMN):
             for r in range(rows):
                 for k in range(SLOTS_PER_COLUMN):
@@ -162,9 +179,10 @@ def slots_for(img: Image) -> tuple[int, int]:
     return -(-img.w // TEX), -(-img.h // TEX)
 
 
-def capacity() -> tuple[int, int]:
-    """(32 x 32 slots, CLUTs) the two pages hold."""
-    return len(_slots()), CLUT_ROWS * PAGE_W // COLORS
+def capacity(world: int, models: int) -> int:
+    """32 x 32 slots the two pages hold beside the CLUTs of ``world`` world
+    textures and ``models`` model textures."""
+    return len(_slots(_clut_slot_rows(world, models)))
 
 
 def pack(
@@ -179,29 +197,41 @@ def pack(
     one texture-page column, ``Packed.big``), then the rest, then the
     UV-baked ``records`` (detail image, far tile; ``uvbake``), whose world
     textures follow the images'. Each texture gets its own CLUT."""
-    slots = _slots()
-    clut_slots = [
-        (VRAM_X + k * COLORS, 2 * PAGE_H - 1 - row)
-        for row in range(CLUT_ROWS)
-        for k in range(PAGE_W // COLORS)
+    clut_rows = _clut_slot_rows(len(images) + len(records), len(big))
+    slots = _slots(clut_rows)
+    columns = [
+        (VRAM_X + k * COLORS, 2 * PAGE_H - FADE_ROWS * (band + 1))
+        for band in range(clut_rows * TEX // FADE_ROWS)
+        for k in range(CLUTS_PER_ROW)
     ]
     expect(
         len(images) + sum(a * d for a, d in map(slots_for, big)) + RECORD_SLOTS * len(records)
-        <= len(slots)
-        and len(images) + len(big) + len(records) <= len(clut_slots),
+        <= len(slots),
         f"{len(images)} textures and {len(big)} big ones do not fit",
     )
     vram = [[rgb15(background)] * PAGE_W for _ in range(2 * PAGE_H)]
     free = set(slots)
-    cluts = iter(clut_slots)
+    bands = iter(columns)
+    model_cluts: list[tuple[int, int]] = []
 
-    def put(*at: tuple[Image, int, int]) -> int:
+    def put(*at: tuple[Image, int, int], fade: bool = True) -> int:
         """Write each image at its VRAM (x, y), all on the next CLUT (one
-        palette for them all); returns the CLUT word."""
-        cx, cy = next(cluts)
+        palette for them all; a world texture's fading down its band, a
+        model's alone); returns the CLUT word."""
+        if fade:
+            cx, cy = next(bands)
+        else:
+            if not model_cluts:
+                x, y = next(bands)
+                model_cluts.extend((x, y + k) for k in reversed(range(FADE_ROWS)))
+            cx, cy = model_cluts.pop()
         palette, idx = quantize(_joined([img for img, _, _ in at]))
-        for k, c in enumerate(palette):
-            vram[cy][cx - VRAM_X + k] = rgb15(c)
+        for row in range(FADE_ROWS if fade else 1):
+            for k, (r, g, b) in enumerate(palette):
+                fr, fg, fb = FADE_TO
+                t, n = row, FADE_ROWS - 1
+                faded = (r + (fr - r) * t // n, g + (fg - g) * t // n, b + (fb - b) * t // n)
+                vram[cy + row][cx - VRAM_X + k] = rgb15(faded)
         for img, x, y in at:
             mine, idx = idx[: len(img.pixels)], idx[len(img.pixels) :]
             for ty in range(img.h):
@@ -227,7 +257,7 @@ def pack(
             f"a model texture is at most {MAX_BIG} x {MAX_BIG} (got {img.w} x {img.h})",
         )
         x, y = take(*slots_for(img), f"no room for a {img.w} x {img.h} model texture")
-        clut = put((img, x, y))
+        clut = put((img, x, y), fade=False)
         tpage = TPAGE_FLAGS | (y // PAGE_H) << 4 | x // TPAGE_COLUMN
         return Placed(clut, tpage, (x - VRAM_X) % TPAGE_COLUMN * 4, y % PAGE_H)
 

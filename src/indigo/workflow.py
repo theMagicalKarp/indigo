@@ -25,6 +25,8 @@ from indigo.scenarios import data
 BLENDER_APP = Path("/Applications/Blender.app/Contents/MacOS/Blender")
 EDIT_SCRIPT = Path(__file__).parent / "blender/edit.py"
 POLL_S = 0.5
+SPYRO_CONFIG = "spyro.toml"  # open-spyro's settings for play, at the repo root (gitignored)
+SPYRO_EXAMPLE = "spyro.example.toml"  # the committed defaults it starts from
 
 
 def level_dir(level: str) -> Path:
@@ -94,9 +96,19 @@ def _build(d: Path, out: Path) -> tuple[Path, int] | None:
     return cue, json.loads((out / "scenario.json").read_text())["level_id"]
 
 
+def spyro_config() -> Path:
+    """The local ``spyro.toml``, first copied from ``spyro.example.toml`` if missing."""
+    path = config.root() / SPYRO_CONFIG
+    if not path.is_file():
+        shutil.copyfile(config.root() / SPYRO_EXAMPLE, path)
+        print(f"indigo play: created {path} from {SPYRO_EXAMPLE}", flush=True)
+    return path
+
+
 def _launch(cue: Path, level_id: int, args: list[str]) -> subprocess.Popen:
-    cmd = [str(run.binary()), "--disc", str(cue), "--set", f"debug.start.level={level_id}",
-           "--set", "debug.start.direct=true", *args]  # fmt: skip
+    cmd = [str(run.binary()), "--config", str(spyro_config()), "--disc", str(cue),
+           "--set", f"debug.start.level={level_id}", "--set", "debug.start.direct=true",
+           *args]  # fmt: skip
     return subprocess.Popen(cmd)
 
 

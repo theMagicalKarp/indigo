@@ -25,6 +25,7 @@ from indigo.builder import (
     GEM_TYPES,
     HOST_LEVEL,
     LEVEL_TEXTURES,
+    TRIGGER_CHARGE_HOLD,
     TRIGGER_HAZARD,
     Level,
 )
@@ -117,7 +118,9 @@ def role_by_name(name: str, mesh: bool) -> str | None:
 @dataclass(frozen=True)
 class Ground:
     """A named ``indigo_ground``: the trigger region type its triangles are in
-    and the region's data unless ``indigo_trigger_data`` says otherwise."""
+    and the region's data unless ``indigo_trigger_data`` says otherwise. A
+    material whose name starts with the ground's name (``HazardWater``,
+    ``booster_ramp``) has that ground without the property."""
 
     name: str
     type: int
@@ -127,7 +130,6 @@ class Ground:
 
 
 HAZARD_KINDS = 3  # g_anHazardEnterSpawnType / g_anHazardTimeoutSpawnType entries
-HAZARD_NAME = "hazard"  # a material named this (a prefix) is hazard ground
 
 
 def _hazard_data(data: list[int]) -> str | None:
@@ -149,7 +151,19 @@ GROUNDS = {
         "effects (actor types 477 / 405, 363 / 364, 507 / 508).",
         _hazard_data,
     ),
+    "booster": Ground(
+        "booster",
+        TRIGGER_CHARGE_HOLD,
+        (),
+        "none: a booster pad (below)",
+    ),
 }
+
+
+def ground_by_name(name: str) -> str | None:
+    """The ground a material's name implies (``Hazard...``, ``Booster...``)."""
+    base = base_name(name)
+    return next((g for g in GROUNDS if base.startswith(g)), None)
 
 
 # ---- the properties --------------------------------------------------------------
@@ -175,11 +189,18 @@ ROLE = Prop(OBJECT, "indigo", "string", "the object's role (below)", values=ROLE
             fallback="its name")  # fmt: skip
 GEM_VALUE = Prop(OBJECT, "value", "int", "on a `gem`: what it is worth", 1,
                  values=tuple(GEM_TYPES))  # fmt: skip
+ZONE = Prop(OBJECT, "indigo_zone", "int",
+            "a mesh's visibility zone (0, 1, ... with no gaps): while the camera is over "
+            "a zone's ground, only the zones it sees are drawn", 0)  # fmt: skip
+SEES = Prop(OBJECT, "indigo_sees", "int[]",
+            "the zones drawn from this mesh's zone (the union over the zone's meshes)",
+            fallback="its own zone")  # fmt: skip
 
 TYPE = Prop(ACTOR, "type", "int", "the actor type id (required)")
 MODEL = Prop(ACTOR, "model", "string",
              "what the type draws with: a model asset (`actors/walker`) or an "
-             '`indigo = "model"` mesh in the scene (`WalkerModel`)')  # fmt: skip
+             '`indigo = "model"` mesh in the scene (`WalkerModel`)',
+             fallback="the type's (below)")  # fmt: skip
 ANIMS = Prop(ACTOR, "anims", "names",
              'the action per model animation (`""` keeps the rest pose), padded with '
              "rest poses to the type's animation count",
@@ -188,7 +209,10 @@ ANIM_COUNT = Prop(ACTOR, "anim_count", "int", "the model animations the type pla
                   fallback="the type's (below), else as many as `anims`")  # fmt: skip
 PATH = Prop(ACTOR, "path", "names",
             "a path actor's route: the objects it walks between")  # fmt: skip
-STATE = Prop(ACTOR, "state", "string", "any other actor's state block, as hex bytes", "")
+STATE = Prop(ACTOR, "state", "string", "any other actor's state block, as hex bytes",
+             fallback="the type's (below)")  # fmt: skip
+KEY = Prop(ACTOR, "key", "string", "a locked chest's key: the key actor's name",
+           fallback="the scene's only key")  # fmt: skip
 ACTOR_FIELDS = (*archive.ACTOR_BYTE_FIELDS, "flags", "ground_code")
 FIELDS = {
     name: Prop(ACTOR, name, "int", "an actor record field", ACTOR_DEFAULTS.get(name, 0))
@@ -198,8 +222,8 @@ FIELDS["rot_z"] = Prop(ACTOR, "rot_z", "int", "an actor record field", fallback=
 
 GROUND = Prop(MATERIAL, "indigo_ground", "string or int",
               'its triangles\' ground: `"hazard"` (below) or a trigger region type',
-              values=tuple(GROUNDS), fallback=f"a material named `{HAZARD_NAME.title()}...`: "
-              '`"hazard"`')  # fmt: skip
+              values=tuple(GROUNDS), fallback="a material named `Hazard...` / `Booster...`: "
+              "that ground")  # fmt: skip
 TRIGGER_DATA = Prop(MATERIAL, "indigo_trigger_data", "int[]", "the trigger region's data",
                     fallback="the ground's (below); none for a type number")  # fmt: skip
 COLLIDE = Prop(MATERIAL, "indigo_collide", "bool", "false: drawn, not solid", True)
@@ -207,8 +231,8 @@ RENDER = Prop(MATERIAL, "indigo_render", "bool", "false: solid, not drawn", True
 
 PROPS = (
     LEVEL, SKY, SCALE_PROP, ORIGIN_PROP, *TEXTURES.values(),
-    ROLE, GEM_VALUE,
-    TYPE, MODEL, ANIMS, ANIM_COUNT, PATH, STATE,
+    ROLE, GEM_VALUE, ZONE, SEES,
+    TYPE, MODEL, ANIMS, ANIM_COUNT, PATH, STATE, KEY,
     GROUND, TRIGGER_DATA, COLLIDE, RENDER,
 )  # fmt: skip
 
@@ -289,12 +313,27 @@ def _fields() -> str:
     return ", ".join(one(FIELDS[n]) for n in ACTOR_FIELDS) + "."
 
 
+def _hosts(hosts: frozenset[int] | None) -> str:
+    """Host level ids as runs (``10..14, 20``)."""
+    if hosts is None:
+        return "any"
+    runs: list[list[int]] = []
+    for h in sorted(hosts):
+        if runs and h == runs[-1][-1] + 1:
+            runs[-1].append(h)
+        else:
+            runs.append([h])
+    return ", ".join(f"{r[0]}..{r[-1]}" if len(r) > 2 else ", ".join(map(str, r)) for r in runs)
+
+
 def _kinds() -> str:
     rows = []
     for type_, k in sorted(actor_kinds.KINDS.items()):
         fields = ", ".join(f"`{n}` {_value(v)}" for n, v in k.fields.items())
-        rows.append([str(type_), k.name, str(k.anims), fields, "yes" if k.path else "no"])
-    return _rows(["`type`", "Kind", "Animations", "Field defaults", "`path`"], rows)
+        model = f"`{k.model}`" if k.model else ("resident" if k.anims == 0 else "")
+        rows.append([str(type_), k.name, k.doc, str(k.anims), model, _hosts(k.hosts), fields])
+    head = ["`type`", "Kind", "What", "Animations", "`model`", "Host levels", "Field defaults"]
+    return _rows(head, rows)
 
 
 def _grounds() -> str:
@@ -371,7 +410,7 @@ def schema() -> dict:
             for r in ROLES
         ],  # fmt: skip
         "grounds": {g.name: {"type": g.type, "data": list(g.data)} for g in GROUNDS.values()},
-        "hazard_name": HAZARD_NAME,
+        "ground_prefixes": list(GROUNDS),
         "hazard_kinds": HAZARD_KINDS,
         "actor_types": sorted(actor_kinds.KINDS),
     }
