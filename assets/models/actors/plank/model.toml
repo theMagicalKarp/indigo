@@ -1,0 +1,3 @@
+# A broken chest's plank (types 255, 256, 310, 311, 423, 424)
+anims = [""]
+hit_radius = 60

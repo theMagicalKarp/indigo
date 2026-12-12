@@ -122,6 +122,7 @@ class Primitive:
     targets: list[list[Vec]]  # morph target position deltas
     joints: list[tuple[int, int, int, int]] | None
     weights: list[tuple[float, float, float, float]] | None
+    normals: list[Vec] | None = None  # NORMAL
 
 
 @dataclass
@@ -445,6 +446,7 @@ def parse(doc: dict, glb: bytes | None = None, base: Path = Path(".")) -> Gltf:
                     [(v[0], v[1], v[2], v[3]) for v in acc(at["WEIGHTS_0"])]
                     if "WEIGHTS_0" in at
                     else None,
+                    [(v[0], v[1], v[2]) for v in acc(at["NORMAL"])] if "NORMAL" in at else None,
                 )
             )  # fmt: skip
         meshes.append((m.get("name", f"mesh{k}"), prims, m.get("weights")))

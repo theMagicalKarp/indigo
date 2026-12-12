@@ -9,7 +9,7 @@ import pytest
 
 from indigo import archive, gltf, level, mesh, model, png
 from indigo.binio import FormatError
-from indigo.builder import PLAYER_RADIUS, TRIGGER_HAZARD
+from indigo.builder import PLAYER_RADIUS, TRIGGER_CHARGE_HOLD, TRIGGER_HAZARD
 from indigo.geom import collision as geom_collision
 from indigo.geom import models as geom_models
 from indigo.gltf_doc_test import Doc, actor_doc, box_doc, floor, level_doc
@@ -18,6 +18,7 @@ from indigo.gltf_import import (
     ORIGIN,
     SCALE,
     NoCustomProperties,
+    Vec3,
     bake,
     import_gltf,
     key_times,
@@ -35,7 +36,8 @@ def test_import_maps_axes_roles_and_materials() -> None:
     assert imp.points["Mark"] == (ox, oy + 3 * SCALE, oz)  # glTF -Z is world +y
     (gem,) = lvl.actors
     assert gem.type == 85 and gem.pos == (ox + SCALE, oy + SCALE, oz)
-    # ground 2 + pool 2 drawn and solid; pane drawn only; fence solid only
+    # ground + pool drawn and solid; pane drawn only; fence solid only. Each
+    # square straddles the split grid's planes but fits whole: 2 triangles
     assert len(lvl.faces) == 2 + 2 + 2
     assert len(lvl.tris) == 2 + 2 + 2
     assert [t.type for t in lvl.triggers] == [TRIGGER_HAZARD]
@@ -57,7 +59,7 @@ def test_integer_flags_read_as_booleans() -> None:
     doc.node(name="Pane", mesh=floor(doc, 0.5, material=0))
     doc.node(name="spawn")
     lvl = import_gltf(doc.gltf()).level
-    assert len(lvl.faces) == 2 and not lvl.tris
+    assert len(lvl.faces) == 2 and not lvl.tris  # drawn whole: it fits a chunk
 
 
 def test_import_needs_a_spawn() -> None:
@@ -121,6 +123,20 @@ def test_animated_object_becomes_a_mover() -> None:
     assert morph.steps[-1].next == 0
 
 
+def test_split_triangles_share_their_cuts() -> None:
+    # a big triangle and a small one sharing an edge that crosses a grid plane:
+    # both cut it at the same point, so neither has a corner mid-edge of the other
+    a, b = (1000, 1000, 0), (3000, 1500, 0)
+    big = split_tri((a, b, (1500, 20000, 7000)))
+    small = split_tri((b, a, (2000, 500, 0)))
+
+    def on_edge(pieces: list[tuple[Vec3, Vec3, Vec3]]) -> set[Vec3]:
+        # within rounding of the line through a and b (y = 1000 + (x - 1000) / 4)
+        return {v for p in pieces for v in p if v[2] == 0 and abs(4 * v[1] - v[0] - 3000) <= 4}
+
+    assert on_edge(big) == on_edge(small) and len(on_edge(big)) == 3
+
+
 def test_split_triangles_carry_their_uvs() -> None:
     tri = ((0, 0, 0), (0x3000, 0, 0), (0, 0x2000, 0))  # too wide for one collision triangle
     pieces = split_uv_tri(tri, ((0.0, 0.0), (3.0, 0.0), (0.0, 2.0)))
@@ -155,8 +171,8 @@ def _faces(m: model.Model) -> list[mesh.Face]:
 
 def _outward(faces: list[mesh.Face], verts: list[mesh.FullVertex]) -> list[bool]:
     """Per face: whether (v1 - v0) x (v2 - v0) points away from the centre, in
-    the model's own (z-down) axes with the reader's doubled z."""
-    pts = [(v.x, v.y, 2 * v.z) for v in verts]
+    the model's own (z-down) axes with the reader's quadrupled z."""
+    pts = [(v.x, v.y, 4 * v.z) for v in verts]
     centre = [sum(p[k] for p in pts) / len(pts) for k in range(3)]
     out = []
     for f in faces:
@@ -173,10 +189,11 @@ def test_model_winding_and_axes_match_box_actor() -> None:
     verts = _frame_verts(m, _anim(m, 0).frames[0])
     ref = geom_models.box_actor([1], (100, 100, 100), ((1, 1, 1), (2, 2, 2)), 100)
     rverts = _frame_verts(ref, _anim(ref, 0).frames[0])
-    # box_actor's quads are in strip order: their first triangle has the winding
+    # box_actor's quads are in strip order: their first triangle has the quad's
+    # winding, and the game winds triangles the other way (as the disc's models do)
     rfaces = [mesh.Face((f.verts[0], f.verts[1], f.verts[2]), (0, 0, 0)) for f in _faces(ref)]
-    (want,) = set(_outward(rfaces, rverts))
-    assert _outward(_faces(m), verts) == [want] * len(_faces(m))
+    (quad,) = set(_outward(rfaces, rverts))
+    assert _outward(_faces(m), verts) == [not quad] * len(_faces(m))
     # standing on its origin: z (down) from 0 to minus the height
     zs = sorted({v.z for v in verts})
     assert zs[-1] == 0 and zs[0] < 0
@@ -205,7 +222,7 @@ def test_model_frames_follow_the_animation() -> None:
     assert len(grow.frames) == 4 and len(rest.frames) == 2
 
     def height(f: model.ActorFrame) -> int:
-        return -min(v.z for v in _frame_verts(m, f)) * 2  # z down, doubled
+        return -min(v.z for v in _frame_verts(m, f)) * 4  # z down, quadrupled
 
     # the morph target grows the box from 1 m towards 2 m; the object's own
     # (scale) transform is not part of the model
@@ -235,6 +252,10 @@ def test_path_actor_errors() -> None:
         import_gltf(actor_doc(path=["Nowhere"]).gltf())
     with pytest.raises(FormatError, match=r"unknown properties \['speed'\]"):
         import_gltf(actor_doc(path=["P1"], speed=3).gltf())
+
+
+def test_actor_ignores_addon_property_groups() -> None:
+    import_gltf(actor_doc(path=["P1"], poliigon_props={}).gltf())
 
 
 def test_named_references() -> None:
@@ -329,3 +350,123 @@ def test_level_packs_model_textures_and_points_faces() -> None:
     assert tpage & 0xF >= 8  # an absolute VRAM column (x / 64), as the disc's models
     with pytest.raises(FormatError, match="share one animation header"):
         imp.level.add_model(115, model.Model(b"", [None] * 8, [3, 3], 0, []))
+
+
+def chest_doc(level: int = 11, **chests: dict) -> Doc:
+    """A floor, a spawn point and an actor per keyword: its extras."""
+    doc = Doc()
+    doc.d["scenes"][0]["extras"] = {"indigo_level": level}
+    doc.node(name="Ground", mesh=floor(doc, 4.0))
+    doc.node(name="Spawn")
+    for x, (name, extras) in enumerate(chests.items()):
+        doc.node(name=name, translation=[x, 0, 0], extras={"indigo": "actor", **extras})
+    return doc
+
+
+def test_objects_take_their_kinds_models_and_spawns() -> None:
+    doc = chest_doc(Key={"type": 173}, Chest={"type": 174}, Life={"type": 421})
+    imp = import_gltf(doc.gltf())
+    lvl = imp.level
+    key, chest, life = lvl.actors
+    assert imp.actors == {"Key": 0, "Chest": 1, "Life": 2}
+    # the locked chest's state starts with its key's index in the actor list
+    assert struct.unpack_from("<i", lvl.heap, chest.state)[0] == 0
+    assert chest.bytes_["drop_kind"] == 87 and life.bytes_["drop_kind"] == 14
+    assert all(a.bytes_["render_list"] == 0x20 for a in (key, chest, life))
+    # each chest's model and the models of what it spawns; the key's is resident
+    assert set(lvl.models) == {174, 309, 310, 311, 421, 422, 423, 424, 425, 14}
+    assert len(lvl.models[421].anims) == 2
+    # the life chest's rider has no collision, so hits reach the chest
+    assert lvl.models[422].collision == [None] * 8
+
+
+def test_locked_chest_key_errors() -> None:
+    two = chest_doc(KeyA={"type": 173}, KeyB={"type": 173}, Chest={"type": 174})
+    with pytest.raises(FormatError, match="2 actors of type 173; name one"):
+        import_gltf(two.gltf())
+    import_gltf(chest_doc(KeyA={"type": 173}, KeyB={"type": 173},
+                          Chest={"type": 174, "key": "KeyB"}).gltf())  # fmt: skip
+    wrong = chest_doc(Life={"type": 421}, Chest={"type": 174, "key": "Life"})
+    with pytest.raises(FormatError, match="'Life' is type 421, not 173"):
+        import_gltf(wrong.gltf())
+
+
+def test_actor_type_needs_a_host_that_runs_it() -> None:
+    with pytest.raises(FormatError, match="level 10's overlay does not run a metal chest"):
+        import_gltf(chest_doc(10, Chest={"type": 195}).gltf())
+
+
+def test_booster_ground_by_name() -> None:
+    doc = Doc()
+    doc.d["materials"] = [{"name": "Booster.001"}]
+    doc.node(name="Ramp", mesh=floor(doc, 0.5, material=0))
+    doc.node(name="Start", extras={"indigo": "spawn"})
+    lvl = import_gltf(doc.gltf()).level
+    assert [(t.type, t.data) for t in lvl.triggers] == [(TRIGGER_CHARGE_HOLD, [])]
+    assert all(t.ground_code == 0 for t in lvl.tris)
+
+
+def test_model_vertex_limit() -> None:
+    doc = Doc()
+    n = 86  # 258 vertices
+    pos = [(i, j, 0) for i in range(n) for j in range(3)]
+    tris = [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(n)]
+    doc.node(name="Big", mesh=doc.mesh(pos, tris))
+    g = doc.gltf()
+    with pytest.raises(FormatError, match="258 vertices; at most 255"):
+        bake(g, g.node("Big"), [None], SCALE)
+
+
+def test_objects_name_their_vis_zones() -> None:
+    doc = level_doc()
+    doc.node(name="RoomA", mesh=floor(doc, 0.5), extras={"indigo_zone": 0, "indigo_sees": [0, 1]})
+    doc.node(name="RoomB", mesh=floor(doc, 0.5), translation=[4, 0, 0], extras={"indigo_zone": 1})
+    lvl = import_gltf(doc.gltf()).level
+    assert lvl.zone_sees == {0: [0, 1], 1: [1]}
+    assert sorted({t.vis_zone for t in lvl.tris}) == [0, 1]
+    _, vis, _ = lvl.split_chunks()
+    assert len(vis.zones) == 2 and set(vis.zones[1]) < set(vis.zones[0])
+
+
+def test_scene_model_beats_a_spawned_default_in_any_order() -> None:
+    chest, prize = {"type": 421}, {"type": 14, "model": "Box"}
+
+    def life_doc(prize_first: bool) -> Doc:
+        doc = (
+            chest_doc(Prize=prize, Chest=chest)
+            if prize_first
+            else chest_doc(Chest=chest, Prize=prize)
+        )
+        mesh = doc.mesh([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)])
+        doc.node(name="Box", mesh=mesh, extras={"indigo": "model"})
+        return doc
+
+    first = import_gltf(life_doc(True).gltf()).level.models[14]
+    second = import_gltf(life_doc(False).gltf()).level.models[14]
+    default = import_gltf(chest_doc(Chest={"type": 421}).gltf()).level.models[14]
+    assert first == second != default
+
+
+def test_locked_chest_state_and_key_conflict() -> None:
+    doc = chest_doc(Key={"type": 173}, Chest={"type": 174, "key": "Key", "state": "00"})
+    with pytest.raises(FormatError, match="state sets the key; drop one"):
+        import_gltf(doc.gltf())
+
+
+def test_cut_triangles_cut_their_neighbours_shared_edges() -> None:
+    # a triangle too wide for a chunk, and a small one across an edge that
+    # crosses a grid plane: both are cut there, so no corner lands mid-edge
+    doc = Doc()
+    pos = [(0, 0, 0), (40, 0, 0), (1, 0, 4), (-3, 0, 2)]
+    doc.node(name="Ground", mesh=doc.mesh(pos, [(0, 2, 1), (0, 3, 2)]))
+    doc.node(name="Spawn", extras={"indigo": "spawn"})
+    faces = import_gltf(doc.gltf()).level.faces
+    corners = {v for f in faces for v in f.verts}
+    for f in faces:
+        for a, b in zip(f.verts, [*f.verts[1:], f.verts[0]], strict=True):
+            for v in corners - {a, b}:
+                cross = geom_collision._cross(
+                    [b[k] - a[k] for k in range(3)], [v[k] - a[k] for k in range(3)]
+                )
+                inside = all(min(a[k], b[k]) <= v[k] <= max(a[k], b[k]) for k in range(3))
+                assert not (inside and not any(cross)), f"{v} mid-edge of {a}-{b}"

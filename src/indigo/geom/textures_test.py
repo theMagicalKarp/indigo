@@ -32,3 +32,23 @@ def test_pack_places_big_textures_without_moving_small_ones() -> None:
     assert (p.u0, p.v0) == (0, 0) and p.tpage & 0xF == 9  # the whole second column
     page_cols = {t.lod[0].tpage & 0xF for t in packed.textures}
     assert 9 not in page_cols
+
+
+def test_world_cluts_fade_down_their_band_and_model_cluts_share_one() -> None:
+    # RenderWorldChunks adds 0..15 to a far face's CLUT row
+    red = (248, 0, 0)
+    big = geom_textures.Image(32, 32, [(0, 248, 0)] * 32 * 32)
+    packed = geom_textures.pack([geom_textures.checker(red, red)] * 2, [big, big])
+    page1 = packed.pages[1]
+
+    def colour(clut: int, row: int) -> int:
+        cx, cy = (clut & 0x3F) * 16, (clut >> 6) + row
+        return int.from_bytes(page1[2 * ((cy - 256) * 512 + cx - 512) :][:2], "little")
+
+    a, b = (t.lod[0].clut for t in packed.textures)
+    assert abs((a >> 6) - (b >> 6)) % geom_textures.FADE_ROWS == 0 and a != b
+    fades = [colour(a, row) & 0x1F for row in range(geom_textures.FADE_ROWS)]
+    assert fades[0] == 248 >> 3 and fades[-1] == 128 >> 3 and fades == sorted(fades, reverse=True)
+    m0, m1 = (p.clut for p in packed.big)
+    assert m0 & 0x3F == m1 & 0x3F and abs((m0 >> 6) - (m1 >> 6)) == 1
+    assert colour(m0, 0) == colour(m1, 0) == geom_textures.rgb15((0, 248, 0))

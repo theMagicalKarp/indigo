@@ -51,6 +51,29 @@ def export(path: Path) -> None:
         use_selection=False,
         use_visible=False,
     )
+    _strip_addon_groups(path)
+
+
+def _strip_addon_groups(path: Path) -> None:
+    """Drop add-ons' property groups (Poliigon's ``poliigon_props``) from the
+    glTF's extras: Blender exports them as objects, and no indigo property is
+    one. Rewritten in the exporter's own format, so nothing else changes."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    changed = False
+    for key in ("scenes", "nodes", "materials", "meshes"):
+        for item in doc.get(key, []):
+            extras = item.get("extras")
+            if not isinstance(extras, dict):
+                continue
+            groups = [k for k, v in extras.items() if isinstance(v, dict)]
+            for k in groups:
+                del extras[k]
+            if groups and not extras:
+                del item["extras"]
+            changed |= bool(groups)
+    if changed:
+        text = json.dumps(doc, indent="\t", separators=(",", ":"), ensure_ascii=False)
+        path.write_text(text + "\n", encoding="utf-8")
 
 
 # ---- checking against the schema -------------------------------------------------
@@ -59,6 +82,11 @@ def export(path: Path) -> None:
 def _plain(v):
     """A custom property's value as plain Python (ID arrays as lists)."""
     return v.to_list() if hasattr(v, "to_list") else v
+
+
+def _addon_group(v) -> bool:
+    """An add-on's property group (Poliigon's ``poliigon_props``), which export drops."""
+    return hasattr(v, "to_dict")
 
 
 def _type_ok(v, type_: str) -> bool:
@@ -116,8 +144,9 @@ def role_of(ob) -> str | None:
 
 def _ground(mat) -> object:
     g = mat.get("indigo_ground")
-    if g is None and _base_name(mat.name).startswith(SCHEMA["hazard_name"]):
-        return "hazard"
+    if g is None:
+        base = _base_name(mat.name)
+        return next((p for p in SCHEMA["ground_prefixes"] if base.startswith(p)), None)
     return _plain(g)
 
 
@@ -149,7 +178,8 @@ def check_scene(scene) -> list[str]:
         if role == "actor":
             if "type" not in ob:
                 out.append(f"{what}: an actor needs a type")
-            unknown = sorted(set(ob.keys()) - actor_keys - {"_RNA_UI"})
+            keys = {k for k in ob.keys() if not _addon_group(ob[k])}
+            unknown = sorted(keys - actor_keys - {"_RNA_UI"})
             if unknown:
                 out.append(f"{what}: unknown actor properties {unknown}")
             _check_props(what, ob, sc["actor"] + SCHEMA["fields"], out)

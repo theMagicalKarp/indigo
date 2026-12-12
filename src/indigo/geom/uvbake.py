@@ -228,12 +228,53 @@ def _pair_key(lower: TriUV, upper: TriUV) -> tuple[TriUV, TriUV]:
     return moved(lower), moved(up)
 
 
+# where rotation r puts a triangle's corners 0, 1, 2 in T (each step T -> (1 - Tv, Tu))
+_ROTATED: list[tuple[UV, UV, UV]] = [((0, 0), (1, 0), (0, 1))]
+for _ in range(3):
+    _ROTATED.append(tuple((1 - tv, tu) for tu, tv in _ROTATED[-1]))  # ty: ignore[invalid-argument-type]
+
+
+def _tile(f: UvFace) -> tuple[Record, int, int] | None:
+    """A triangle on three corners of an axis-aligned UV box (a tile: atlas-
+    mapped quads, levels ripped from the disc) as (record, rotation, turn): the
+    record bakes the whole box, so every triangle on that tile shares it,
+    whatever its neighbours. None for any other triangle."""
+    us, vs = [u for u, _ in f.uvs], [v for _, v in f.uvs]
+    u0, v0, du, dv = min(us), min(vs), max(us) - min(us), max(vs) - min(vs)
+    if du < 1e-6 or dv < 1e-6:
+        return None
+    corners = []
+    for u, v in f.uvs:
+        tu, tv = (u - u0) / du, (v - v0) / dv
+        if abs(tu - round(tu)) > 1e-4 or abs(tv - round(tv)) > 1e-4:
+            return None
+        corners.append((round(tu), round(tv)))
+    su, sv = math.floor(u0 + 1e-9), math.floor(v0 + 1e-9)
+    for transposed in (False, True):
+        ts = [(b, a) for a, b in corners] if transposed else corners
+
+        def uv(t: UV, transposed: bool = transposed) -> UV:
+            a, b = (t[1], t[0]) if transposed else t
+            return round(u0 - su + a * du, 6), round(v0 - sv + b * dv, 6)
+
+        for turn in range(3):
+            turned = tuple(_turn(tuple(ts), turn))
+            if (r := next((r for r in range(4) if _ROTATED[r] == turned), None)) is None:
+                continue
+            # rotations 0 and 2 only (the halves of T): odd ones turn the bake
+            p = r % 2
+            lower = tuple(uv(t) for t in _ROTATED[p])
+            upper = tuple(uv(t) for t in _ROTATED[p + 2])
+            return Record(f.source, lower, upper), r - p, turn  # ty: ignore[invalid-argument-type]
+    return None
+
+
 def assign(faces: Sequence[UvFace], room: int) -> Assigned:
     """Pair ``faces`` into records (two triangles each, across a shared edge
-    where the UVs run on), deduping identical bakes. Past ``room`` records,
+    where the UVs run on), deduping identical bakes; a triangle on a UV tile's
+    corners takes that whole tile's record (``_tile``). Past ``room`` records,
     leftover triangles share records too (each pair's diagonal then may show a
     texel of the other along that edge)."""
-    partners = _partners(faces)
     out = Assigned()
     index: dict[Record, int] = {}
 
@@ -242,6 +283,16 @@ def assign(faces: Sequence[UvFace], room: int) -> Assigned:
             index[rec] = len(out.records)
             out.records.append(rec)
         return index[rec]
+
+    rest = []
+    for f in faces:
+        if (tile := _tile(f)) is None:
+            rest.append(f)
+        else:
+            rec, rot, turn = tile
+            out.faces[f.face] = (record(rec), rot, turn)
+    faces = rest
+    partners = _partners(faces)
 
     for i, f in enumerate(faces):
         if i in partners and partners[i][0] > i:

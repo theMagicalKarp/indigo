@@ -31,10 +31,10 @@ from indigo.model import (
 
 Rgb = tuple[int, int, int]
 
-# +x, -x, +y, -y, +z, -z
+# +x, -x, +y, -y, +z, -z; wound as the disc's simple models (the gems)
 _OCTA_TRIS = (
-    (0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4),
-    (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5),
+    (0, 4, 2), (2, 4, 1), (1, 4, 3), (3, 4, 0),
+    (2, 5, 0), (1, 5, 2), (3, 5, 1), (0, 5, 3),
 )  # fmt: skip
 
 

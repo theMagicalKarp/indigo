@@ -1,0 +1,3 @@
+# The locked chest (type 174): its key opens it
+anims = [""]
+hit_radius = 420

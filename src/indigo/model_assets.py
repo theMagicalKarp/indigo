@@ -2,7 +2,7 @@
 (one mesh object, its actions, its texture) and ``model.toml``:
 
     anims = ["Walk", "Hit"]   # glTF action per model animation index; "" = rest pose
-    hit_radius = 160          # collision sphere (world units); omitted: from the extent
+    hit_radius = 160          # collision sphere (world units); omitted: from the extent; 0: none
     fps = 15                  # baking rate
     mesh = "Walker"           # the mesh object; omitted: the scene's only mesh
 

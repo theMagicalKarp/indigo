@@ -1,5 +1,7 @@
 """resident_assets: resident models (gems, keys, digits ...)."""
 
+import math
+
 import pytest
 
 from indigo import resident_assets
@@ -14,6 +16,18 @@ def test_resident_names_and_gem_assets() -> None:
     gem = resident_assets.load(87, False)
     assert gem is not None and len(gem.verts) == 14 and gem.normals is None
     assert max(v[2] for v in gem.verts) == 0 and min(v[2] for v in gem.verts) < -50  # z down
+    # every face winds inward (right-handed, in model axes), as the disc's gems
+    centre = [sum(v[k] for v in gem.verts) / len(gem.verts) for k in range(3)]
+    for f in gem.faces:
+        a, b, c = (gem.verts[i] for i in f.verts[:3])
+        u = [b[k] - a[k] for k in range(3)]
+        w = [c[k] - a[k] for k in range(3)]
+        n = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
+        assert sum(n[k] * (a[k] - centre[k]) for k in range(3)) < 0
+        # flat-shaded in Blender: flat-lit as the disc's gems, normals outward
+        assert f.flags == resident_assets.GEM_FLAT
+        assert sum(f.normal[k] * (a[k] - centre[k]) for k in range(3)) > 0
+        assert abs(math.sqrt(sum(c * c for c in f.normal)) - 127) < 1.5
 
 
 def test_resident_bake_normals_and_limits() -> None:
@@ -47,3 +61,15 @@ def test_resident_bake_limits_vertices_to_face_indices() -> None:
     doc.node(name="Grid", mesh=doc.mesh(pos, tris))
     with pytest.raises(FormatError, match="grid: 144 vertices, at most 127"):
         resident_assets.bake(doc.gltf(), 0, 16, False, "grid")
+
+
+def test_resident_bake_shading_follows_blender_normals() -> None:
+    doc = Doc()  # two triangles: one shaded flat (+Y up, glTF), one smooth
+    pos = [(0.0, 0.0, 0.0), (0.1, 0.0, 0.0), (0.0, 0.0, -0.1), (0.1, 0.0, -0.1)]
+    up, tilted = (0.0, 1.0, 0.0), (0.6, 0.8, 0.0)
+    doc.node(name="Pair", mesh=doc.mesh(pos, [(0, 1, 2), (1, 3, 2)],
+             NORMAL=doc.acc("VEC3", [up, up, up, tilted])))  # fmt: skip
+    m = resident_assets.bake(doc.gltf(), 0, 16, False, "pair")
+    flat, smooth = m.faces
+    assert flat.flags == resident_assets.FLAT and flat.normal == (0, 0, -127)  # z down
+    assert smooth.flags == 0 and len(m.colors) == 1

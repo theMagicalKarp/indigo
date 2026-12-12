@@ -1,0 +1,4 @@
+# The life chest (type 421): LIFECHEST_CLOSED, LIFECHEST_OPEN (actor_modes.h)
+anims = ["Closed", "Open"]
+hit_radius = 420
+mesh = "LifeChest"

@@ -61,3 +61,61 @@ def test_large_chunks_get_a_clustered_lod() -> None:
         assert world_chunks.decode_chunk(world_chunks.encode_chunk(c), 0)[0] == c
     for c in big:
         assert 0 < len(c.lod.faces) <= len(c.detail.faces)
+
+
+def _edge_offsets(f: world_chunks.DetailFace) -> list[int]:
+    """A face's neighbour offsets, decoded from its words as the renderer
+    reads them (signed 12 bits each, in ``link_faces``' edge order)."""
+    w2 = f.texture | f.rotation << 8 | f.tex_aux << 10 | (f.alt_texture & 0xFF) << 24
+    w3 = f.flags | f.aux << 8
+    raw = [w2 >> 20, w3 >> 8, w3 >> 20] + ([w2 >> 8] if len(f.verts) == 4 else [])
+    return [(r & 0xFFF) - ((r & 0x800) << 1) for r in raw]
+
+
+def test_faces_link_to_their_edge_neighbours_across_chunks() -> None:
+    # a row of quads split over two chunks (one per CHUNK_EDGE column), and a
+    # triangle off the end
+    e = geom_chunks.CHUNK_EDGE
+    xs = [e - 0x800, e - 0x400, e, e + 0x400, e + 0x800]
+    grey = [(128, 128, 128)] * 4
+    faces = [
+        geom_chunks.Face(((x0, 0, 0), (x1, 0, 0), (x0, 0x400, 0), (x1, 0x400, 0)), grey)
+        for x0, x1 in zip(xs, xs[1:], strict=False)
+    ]
+    end = xs[-1]
+    faces.append(geom_chunks.Face(((end, 0, 0), (end + 0x400, 0, 0), (end, 0x400, 0)), grey[:3]))
+    chunks = geom_chunks.build_chunks(faces)
+    assert len(chunks) == 2
+    assert geom_chunks.link_faces(chunks, [-1, -1]) == 0
+    assert [c.ot_offset for c in chunks] == [1, 1 + len(chunks[0].detail.faces)]
+
+    def world(c: world_chunks.WorldChunk, f: world_chunks.DetailFace) -> set:
+        return {tuple(c.origin[k] + c.detail.verts[v][k] for k in range(3)) for v in f.verts}
+
+    slots = {c.ot_offset + i: world(c, f) for c in chunks for i, f in enumerate(c.detail.faces)}
+    linked = 0
+    for c in chunks:
+        for i, f in enumerate(c.detail.faces):
+            me = c.ot_offset + i
+            for d in _edge_offsets(f):
+                if d:
+                    assert len(slots[me] & slots[me + d]) == 2  # they share an edge
+                    linked += 1
+    assert linked == 2 * 4  # 4 shared edges, linked from both sides
+    # a mover's faces do not link to still ones
+    assert geom_chunks.link_faces(chunks, [-1, 0]) == 0
+    assert sum(d != 0 for c in chunks for f in c.detail.faces for d in _edge_offsets(f)) < 8
+
+
+def test_faces_past_the_slot_table_are_left_unlinked(monkeypatch) -> None:
+    grey = [(128, 128, 128)] * 4
+    xs = [0, 0x400, 0x800]
+    faces = [
+        geom_chunks.Face(((x0, 0, 0), (x1, 0, 0), (x0, 0x400, 0), (x1, 0x400, 0)), grey)
+        for x0, x1 in zip(xs, xs[1:], strict=False)
+    ]
+    chunks = geom_chunks.build_chunks(faces)
+    monkeypatch.setattr(geom_chunks, "FACE_SLOTS", 2)
+    assert geom_chunks.link_faces(chunks, [-1] * len(chunks)) == 2  # one edge, both sides
+    assert all(c.ot_offset == 0 for c in chunks)
+    assert not any(d for c in chunks for f in c.detail.faces for d in _edge_offsets(f))

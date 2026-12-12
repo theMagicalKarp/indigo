@@ -1,0 +1,21 @@
+what = "booster pad into a supercharge; metal chest holds against flame, breaks to a charge; flammable chest flamed; key opens the locked chest; life chest's 1-up collected"
+frames = 1300
+script = [
+  [40, "up+square", 90], [130, "up", 30],   # charge down the booster ramp: a supercharge
+  [200, "up", 58], [280, "circle", 30],     # walk up to the metal chest and flame it: it holds
+  [320, "up+square", 30],                    # charge it: it breaks (gem 5)
+  [400, "up", 50], [460, "circle", 30],     # walk up to the flammable chest and flame it
+  [500, "up", 175],                          # its gem 5, the key, up to the locked chest: it opens
+  [960, "up", 60],                           # its gem 25
+  [1080, "up", 36], [1130, "circle", 30],   # walk up to the life chest and flame it
+  [1180, "up", 40],                          # on over its 1-up
+]
+end_z = "Ground.top"
+
+[check]
+seen_states = ["SUPERCHARGE"]
+intact = [["MetalChest", 325]]  # flamed (VSync 280..310), not yet charged
+gone = ["MetalChest", "WoodChest", "LockedChest", "LifeChest"]
+key = 3    # the locked chest opened and its reward taken
+lives = 5  # 4 at the start, plus the 1-up
+gems = 35  # 5 + 5 + 25

@@ -227,4 +227,7 @@ __marimo__/
 
 build/
 indigo.toml
+spyro.toml
 *.blend1
+
+refs/

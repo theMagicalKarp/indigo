@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import struct
+import sys
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
@@ -103,6 +104,7 @@ PICKUP_STATE = 0x18  # sizeof(PickupState), padded
 TRIGGER_REGION_NONE = 0x3F  # a ground code's low 6 bits: this many regions at most
 TRIGGER_HAZARD = 0  # data: instant death, g_nSpyroHazardKind
 TRIGGER_LIFT = 1
+TRIGGER_CHARGE_HOLD = 4  # a charge held on it speeds up downhill into a supercharge
 TRIGGER_PORTAL = 6  # data: level id, portal index
 
 ABR_ADD = 1 << 5
@@ -471,7 +473,7 @@ class Level:
     def vis_zone(self, zone: int, sees: list[int]) -> None:
         """Geometry added from now on is in visibility zone ``zone``: while the
         camera stands over its ground, only the zones in ``sees`` are drawn.
-        A level without zones draws everything within the default distance."""
+        A level without zones is one zone seeing itself (``split_chunks``)."""
         expect(0 <= zone < 0xFF and all(0 <= z < 0xFF for z in sees), "vis zone id")
         self.zone = zone
         self.zone_sees[zone] = list(sees)
@@ -578,31 +580,54 @@ class Level:
         self.spawn = archive.Spawn((x, y, floor_z + PLAYER_RADIUS), yaw)
 
     def split_chunks(
-        self, faces: list[geom_chunks.Face] | None = None
-    ) -> tuple[list[world_chunks.WorldChunk], world_tables.VisZones | None, dict[int, list[int]]]:
-        """World chunks of ``faces`` (default: the level's), built per vis zone
-        and animation group (no chunk spans two), the zone lists, and each
-        mover's chunk indices."""
+        self,
+        faces: list[geom_chunks.Face] | None = None,
+        groups: list[tuple[int, int]] | None = None,
+    ) -> tuple[list[world_chunks.WorldChunk], world_tables.VisZones, dict[int, list[int]]]:
+        """World chunks of ``faces`` (default: the level's) in their ``groups``
+        (default: the level's), built per vis zone and animation group (no
+        chunk spans two), the zone lists, and each mover's chunk indices."""
         faces_ = self.faces if faces is None else faces
-        zones = sorted(self.zone_sees) or [0]
+        groups_ = self.face_groups if groups is None else groups
+        # a level without zones is one zone seeing itself: while the camera is
+        # over ground in a zone the engine draws twice as far (SetupFrameOT:
+        # 0x28000 world units, not 0x14000)
+        zone_sees = self.zone_sees or {0: [0]}
+        zones = sorted(zone_sees)
         expect(zones == list(range(len(zones))), "vis zones must be numbered 0..n-1")
-        unknown = sorted({z for sees in self.zone_sees.values() for z in sees} - set(zones))
+        unknown = sorted({z for sees in zone_sees.values() for z in sees} - set(zones))
         expect(not unknown, f"vis zones {unknown} are seen but never declared")
+        keys = sorted(set(groups_))
+        by_key = {k: [f for f, g in zip(faces_, groups_, strict=True) if g == k] for k in keys}
+        # small chunks whose far mesh is the whole detail mesh, if they fit the
+        # chunk limit; else the far meshes are simplified (faces drop out far off)
+        try:
+            built_by = {k: geom_chunks.build_chunks(by_key[k], lossless=True) for k in keys}
+        except FormatError:  # one group alone needs over 255 lossless chunks
+            built_by = {}
+        if not built_by or sum(len(b) for b in built_by.values()) > geom_chunks.MAX_CHUNKS:
+            built_by = {k: geom_chunks.build_chunks(by_key[k]) for k in keys}
         chunks: list[world_chunks.WorldChunk] = []
         owned: dict[int, list[int]] = {z: [] for z in zones}
         movers: dict[int, list[int]] = {}
-        for key in sorted(set(self.face_groups)):
-            group = [f for f, g in zip(faces_, self.face_groups, strict=True) if g == key]
-            built = geom_chunks.build_chunks(group)
+        anim_group: list[int] = []  # per chunk: its mover, -1 for still geometry
+        for key in keys:
+            built = built_by[key]
             ids = list(range(len(chunks), len(chunks) + len(built)))
             owned[key[0]] += ids
             if key[1] >= 0:
                 movers.setdefault(key[1], []).extend(ids)
             chunks += built
+            anim_group += [key[1]] * len(built)
         expect(len(chunks) <= geom_chunks.MAX_CHUNKS, f"{len(chunks)} world chunks")
-        if not self.zone_sees:
-            return chunks, None, movers
-        lists = [bytes(sorted({c for z in self.zone_sees[k] for c in owned[z]})) for k in zones]
+        unlinked = geom_chunks.link_faces(chunks, anim_group)
+        if unlinked:
+            print(
+                f"indigo: {unlinked} world face edges left unlinked (they may crack when "
+                f"subdivided near the camera)",
+                file=sys.stderr,
+            )
+        lists = [bytes(sorted({c for z in zone_sees[k] for c in owned[z]})) for k in zones]
         return chunks, world_tables.VisZones(lists, [b""] * len(zones)), movers
 
     def _mover_anims(
@@ -686,8 +711,9 @@ class Level:
         room = uvbake.WORLD_TEXTURES - len(self.images)
         assigned = uvbake.assign(self.uv_faces, room)
         self._check_texture_budget(n, skin, len(assigned.records))
-        faces = self._uv_faces(assigned)
+        faces, groups = self._quads(self._uv_faces(assigned), assigned)
         records = [uvbake.bake(self.sources[r.source], r) for r in assigned.records]
+        faces = _far_colors(faces, self.images + [tile for _, tile in records])
         # the engine's textures first, then the player's skin: they land in the same
         # VRAM spot in every level, which ``pete`` (shared by all of them) needs;
         # then the models', then the world's
@@ -713,7 +739,10 @@ class Level:
             [sprite] * 10,
             pair("sprite", ABR_ADD),
         )
-        chunks, vis, mover_chunks = self.split_chunks(faces)
+        chunks, vis, mover_chunks = self.split_chunks(faces, groups)
+        sky_ = _sky(self.sky_color, self.sky_dome)
+        # every zone sees the whole sky
+        vis.sky_zones = [bytes(range(len(sky_.chunks)))] * len(vis.zones)
         tris = self._ordered_tris()
         anims = {k: list(v) for k, v in self.anims.items()}
         poses = self._mover_anims(chunks, tris, mover_chunks, anims)
@@ -734,7 +763,7 @@ class Level:
             chunks,
             # ground-coded triangles first (the codes are a prefix table)
             geom_collision.collision(tris, poses),
-            _sky(self.sky_color, self.sky_dome),
+            sky_,
             vis_zones=vis,
             triggers=list(self.triggers),
             sample_bank=_sounds(),
@@ -784,6 +813,37 @@ class Level:
             )
         return faces
 
+    def _quads(
+        self, faces: list[geom_chunks.Face], assigned: uvbake.Assigned
+    ) -> tuple[list[geom_chunks.Face], list[tuple[int, int]]]:
+        """``faces`` (``_uv_faces``) with each record's two halves joined into
+        one quad where they meet on the diagonal (T (1, 0) to (0, 1)) with the
+        same colours there, flags and group, and the faces' groups. A quad
+        covers all of T, so it draws the same texels in half the face slots;
+        the renderer splits it on that diagonal, as the triangles were."""
+        uppers: dict[tuple, list[int]] = {}
+        for k, (_, rot, _) in assigned.faces.items():
+            f = faces[k]
+            if rot == 2:
+                key = (f.texture, f.verts[2], f.verts[1], f.colors[2], f.colors[1], f.flags)
+                uppers.setdefault((*key, self.face_groups[k]), []).append(k)
+        out = list(faces)
+        gone: set[int] = set()
+        for k, (_, rot, _) in assigned.faces.items():
+            f = faces[k]
+            if rot != 0:
+                continue
+            key = (f.texture, f.verts[1], f.verts[2], f.colors[1], f.colors[2], f.flags)
+            if not (match := uppers.get((*key, self.face_groups[k]))):
+                continue
+            j = match.pop()
+            gone.add(j)
+            # strip order: triangles (0, 1, 2) and (1, 2, 3), corner 3 at T (1, 1)
+            u = faces[j]
+            out[k] = replace(f, verts=[*f.verts, u.verts[0]], colors=[*f.colors, u.colors[0]])
+        keep = [k for k in range(len(out)) if k not in gone]
+        return [out[k] for k in keep], [self.face_groups[k] for k in keep]
+
     def _check_texture_budget(
         self, engine: int, skin: geom_textures.Image | None, records: int = 0
     ) -> None:
@@ -797,7 +857,8 @@ class Level:
                 f"{len(self.uv_faces)} UV-mapped triangles): reuse UV layouts (tiling "
                 "faces with matching UVs share records) or use fewer textures"
             )
-        slots, cluts = geom_textures.capacity()
+        models = len(self.model_textures) + (skin is not None)
+        slots = geom_textures.capacity(engine + world, models)
         users = [("engine", engine), ("world tiles", len(self.images))]
         if records:
             users.append(("UV-baked records", geom_textures.RECORD_SLOTS * records))
@@ -809,12 +870,9 @@ class Level:
             for a, d in [geom_textures.slots_for(img)]
         ]
         need = sum(n for _, n in users)
-        n_tex = engine + world + len(self.model_textures) + (skin is not None)
-        if need > slots or n_tex > cluts:
+        if need > slots:
             top = ", ".join(f"{k} {n}" for k, n in sorted(users, key=lambda u: -u[1])[:4])
-            raise FormatError(
-                f"textures: {need} slots needed, {slots} free ({n_tex} palettes of {cluts}): {top}"
-            )
+            raise FormatError(f"textures: {need} slots needed, {slots} free: {top}")
 
 
 def _point_faces(m: model.Model, p: geom_textures.Placed) -> model.Model:
@@ -833,6 +891,28 @@ def _point_faces(m: model.Model, p: geom_textures.Placed) -> model.Model:
         for b in m.blocks
     ]
     return replace(m, blocks=blocks)
+
+
+def _far_colors(
+    faces: list[geom_chunks.Face], textures: list[geom_textures.Image]
+) -> list[geom_chunks.Face]:
+    """``faces`` with their far colours: each colour times its texture's
+    average, as the GPU modulates it (128 = as is). Far off a face fades to
+    them and its chunk's LOD mesh draws them, untextured, so the switch to
+    the textured mesh does not change its colour (the disc's levels do this)."""
+    average = []
+    for img in textures:
+        n = len(img.pixels)
+        average.append(tuple(sum(p[k] for p in img.pixels) / n for k in range(3)))
+    out = []
+    for f in faces:
+        if not 0 <= f.texture < len(average):
+            out.append(f)
+            continue
+        avg = average[f.texture]
+        far = [tuple(min(255, round(c[k] * avg[k] / 128)) for k in range(3)) for c in f.colors]
+        out.append(replace(f, far_colors=far))
+    return out
 
 
 def _sky(color: Rgb, dome: bool = True) -> sky.Sky:

@@ -1,0 +1,3 @@
+# The metal chest (type 195): flame only rattles it, a charge breaks it
+anims = [""]
+hit_radius = 420

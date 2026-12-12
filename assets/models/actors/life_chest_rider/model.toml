@@ -1,0 +1,4 @@
+# The 1-up shown while a life chest's lid is up (type 422): no collision, so
+# hits reach the chest behind it
+anims = [""]
+hit_radius = 0

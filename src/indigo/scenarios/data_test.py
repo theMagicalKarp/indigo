@@ -11,8 +11,8 @@ from indigo.run import Probe, RunResult
 from indigo.scenarios import data
 
 
-def _probe(pos: tuple[int, int, int], gems: int) -> Probe:
-    return Probe(500, 0, pos, 0, 0, 3, gems, -1, b"")
+def _probe(pos: tuple[int, int, int], gems: int, vsync: int = 500, modes: bytes = b"") -> Probe:
+    return Probe(vsync, 0, pos, 0, 0, 3, gems, -1, b"", 4, 0, modes)
 
 
 def test_scenario_checks() -> None:
@@ -34,3 +34,22 @@ def test_scenario_toml(tmp_path: Path) -> None:
     (tmp_path / "scenario.toml").write_text("[check]\ngem = 1\n")
     with pytest.raises(FormatError, match="unknown checks"):
         data.load(tmp_path)
+
+
+def test_actor_and_state_checks() -> None:
+    imp = import_gltf(actor_doc(path=["P1"]).gltf())
+    walker = imp.actors["Walker"]
+    alive, gone = bytes(64), bytes([0x80] * 64)
+    early = _probe((0, 0, 0), 0, vsync=25, modes=alive)
+    r = RunResult(0, 500, 9, probes=[early, _probe((0, 0, 0), 0, modes=gone)])
+    ok = {"gone": ["Walker"], "intact": [["Walker", 25]], "seen_states": ["IDLE"], "lives": 4}
+    assert data.verify(ok, r, imp) == []
+    bad = {"intact": [["Walker", 500]], "seen_states": ["SUPERCHARGE"], "key": 3}
+    assert data.verify(bad, r, imp) == [
+        "actor Walker gone by VSync 500",
+        "no probe in state SUPERCHARGE",
+        "key 0, not 3",
+    ]
+    assert walker == 0
+    with pytest.raises(FormatError, match="no probe at VSync 30"):
+        data.verify({"intact": [["Walker", 30]]}, r, imp)

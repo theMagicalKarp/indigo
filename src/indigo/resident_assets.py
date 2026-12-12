@@ -12,8 +12,12 @@ The file holds one mesh (its only mesh, or the one named in ``model.toml``'s
 vertex is a signed byte per axis, 4 world units each (1 m = 256), so a model
 reaches at most 0.5 m from its origin. Faces are gouraud triangles coloured
 per corner (vertex colour x base colour; no textures); slots the game lights
-per vertex (58, 506) get normals from the geometry. ``model.toml`` may set
-``shadow`` (the drop-shadow size byte, default 16) and ``mesh``.
+per vertex (58, 506) get normals from the geometry. A face shaded flat in
+Blender (its corners' exported normals agree, or the mesh exports none) is
+flat-lit instead, as most of the disc's resident faces: the game lights it by
+that one normal and tints it itself (gems by value), ignoring its colours.
+``model.toml`` may set ``shadow`` (the drop-shadow size byte, default 16) and
+``mesh``.
 """
 
 from __future__ import annotations
@@ -29,6 +33,11 @@ from indigo.gltf_import import srgb
 
 UNITS_PER_METRE = 256  # simple-model bytes: 4 world units each
 NORMAL = 100  # normal vector length (as the generated octahedra's)
+FACE_NORMAL = 127  # flat-lit face normal length (as the disc's)
+FLAT = 1  # SimpleFace flags: flat-lit
+GEM_FLAT = 3  # the disc's gems also set bit 1 (meaning unknown)
+FLAT_COS = 0.999  # corner normals this close count as one (a flat-shaded face)
+GREY = (127, 127, 127)  # the colour flat-lit models carry (unused by their faces)
 
 
 @cache
@@ -72,10 +81,15 @@ def load(slot: int, normals: bool) -> model.SimpleModel | None:
         meshes = [k for k in g.scene_nodes() if g.nodes[k].mesh is not None]
         expect(len(meshes) == 1, f"{d.name}: {len(meshes)} meshes; name one (mesh = ...)")
         node = meshes[0]
-    return bake(g, node, int(spec.get("shadow", 16)), normals, d.name)
+    from indigo.builder import GEM_SLOTS
+
+    flat = GEM_FLAT if slot in GEM_SLOTS else FLAT
+    return bake(g, node, int(spec.get("shadow", 16)), normals, d.name, flat)
 
 
-def bake(g: gltf.Gltf, node: int, shadow: int, normals: bool, name: str) -> model.SimpleModel:
+def bake(
+    g: gltf.Gltf, node: int, shadow: int, normals: bool, name: str, flat: int = FLAT
+) -> model.SimpleModel:
     """A simple model from a mesh node in its rest pose: x forward, y left,
     z down (the model stands on its origin), signed bytes."""
     world = g.world()
@@ -101,20 +115,28 @@ def bake(g: gltf.Gltf, node: int, shadow: int, normals: bool, name: str) -> mode
             if len(index) > len(verts):
                 verts.append(v)
         for a, b, c in prim.tris:
+            n = _face_normal(prim.normals, (a, b, c), [verts[pts[k]] for k in (a, b, c)])
+            if n is not None:
+                faces.append(model.SimpleFace((pts[a], pts[b], pts[c], pts[c]), flat, normal=n))
+                continue
             ci = []
-            for k in (a, c, b):
+            for k in (a, b, c):
                 vc = prim.colors[k] if prim.colors else None
                 rgb = tuple(
                     min(255, round(srgb(factor[i] * (vc[i] if vc else 1.0)) * 255))
                     for i in range(3)
                 )
                 ci.append(colors.setdefault((rgb[0], rgb[1], rgb[2]), len(colors)))
-            # z down mirrors the model: the winding flips back, as the actor models'
+            # z down mirrors the model, flipping the winding, and the game winds
+            # simple faces the other way round from glTF (as the disc's gems): the
+            # two cancel, as in the actor models
             faces.append(
                 model.SimpleFace(
-                    (pts[a], pts[c], pts[b], pts[b]), colors=(ci[0], ci[1], ci[2], ci[2])
+                    (pts[a], pts[b], pts[c], pts[c]), colors=(ci[0], ci[1], ci[2], ci[2])
                 )
             )
+    if not colors:
+        colors[GREY] = 0
     # faces name vertices and colours by 7-bit indices
     expect(len(verts) < 0x80, f"{name}: {len(verts)} vertices, at most 127")
     expect(len(colors) < 0x80, f"{name}: {len(colors)} distinct colours, at most 127")
@@ -128,13 +150,41 @@ def bake(g: gltf.Gltf, node: int, shadow: int, normals: bool, name: str) -> mode
     )
 
 
+def _face_normal(
+    normals: list[gltf.Vec] | None,
+    tri: tuple[int, int, int],
+    corners: list[tuple[int, int, int]],
+) -> tuple[int, int, int] | None:
+    """A flat-shaded face's normal in model axes, FACE_NORMAL long (None: the
+    face is shaded smooth). A mesh without normals is flat (as glTF reads it)."""
+    if normals is None:
+        # the faces wind inward (as the game's), so b and c swap
+        a, c, b = corners
+        u = [b[k] - a[k] for k in range(3)]
+        w = [c[k] - a[k] for k in range(3)]
+        n = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
+    else:
+        units = []
+        for k in tri:
+            x, y, z = normals[k]
+            length = math.sqrt(x * x + y * y + z * z) or 1.0
+            units.append((x / length, -z / length, -y / length))  # model axes
+        if any(sum(p * q for p, q in zip(units[0], u, strict=True)) < FLAT_COS for u in units):
+            return None
+        n = tuple(sum(u[k] for u in units) for k in range(3))
+    length = math.sqrt(sum(x * x for x in n)) or 1.0
+    return (round(n[0] / length * FACE_NORMAL), round(n[1] / length * FACE_NORMAL),
+            round(n[2] / length * FACE_NORMAL))  # fmt: skip
+
+
 def _normals(
     verts: list[tuple[int, int, int]], faces: list[model.SimpleFace]
 ) -> list[tuple[int, int, int]]:
     """Per-vertex normals: the sum of the faces' (outward) normals, NORMAL long."""
     acc = [[0.0, 0.0, 0.0] for _ in verts]
     for f in faces:
-        a, b, c = (verts[i] for i in f.verts[:3])
+        # the faces wind inward (as the game's), so b and c swap
+        a, c, b = (verts[i] for i in f.verts[:3])
         u = [b[k] - a[k] for k in range(3)]
         w = [c[k] - a[k] for k in range(3)]
         n = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
