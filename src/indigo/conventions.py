@@ -213,6 +213,17 @@ STATE = Prop(ACTOR, "state", "string", "any other actor's state block, as hex by
              fallback="the type's (below)")  # fmt: skip
 KEY = Prop(ACTOR, "key", "string", "a locked chest's key: the key actor's name",
            fallback="the scene's only key")  # fmt: skip
+CUTSCENE = Prop(ACTOR, "cutscene", "bool",
+                "a wisp statue's: false frees the wisp at once, without one", True)  # fmt: skip
+WISP = Prop(ACTOR, "wisp", "string",
+            "a wisp statue's freed wisp: a model asset, whose `model.toml`'s first "
+            "action plays through the cutscene", "actors/wisp")  # fmt: skip
+CAMERA = Prop(ACTOR, "camera", "string",
+              "a wisp statue's cutscene camera: an animated empty, looking along its +X "
+              "through its action", fallback="a swing round the wisp")  # fmt: skip
+BANNER = Prop(ACTOR, "banner", "int",
+              "a wisp statue's banner: which of the host game's names it shows",
+                   0)  # fmt: skip
 ACTOR_FIELDS = (*archive.ACTOR_BYTE_FIELDS, "flags", "ground_code")
 FIELDS = {
     name: Prop(ACTOR, name, "int", "an actor record field", ACTOR_DEFAULTS.get(name, 0))
@@ -232,7 +243,7 @@ RENDER = Prop(MATERIAL, "indigo_render", "bool", "false: solid, not drawn", True
 PROPS = (
     LEVEL, SKY, SCALE_PROP, ORIGIN_PROP, *TEXTURES.values(),
     ROLE, GEM_VALUE, ZONE, SEES,
-    TYPE, MODEL, ANIMS, ANIM_COUNT, PATH, STATE, KEY,
+    TYPE, MODEL, ANIMS, ANIM_COUNT, PATH, STATE, KEY, CUTSCENE, WISP, CAMERA, BANNER,
     GROUND, TRIGGER_DATA, COLLIDE, RENDER,
 )  # fmt: skip
 

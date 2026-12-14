@@ -1,0 +1,5 @@
+# A freed wisp (a wisp statue's `wisp`): its first action plays
+# through the rescue cutscene
+anims = ["Rescued"]
+hit_radius = 0
+mesh = "Wisp"

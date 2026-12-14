@@ -1,0 +1,3 @@
+# The wisp statue (type 250): a wisp curled up in stone on its plinth
+anims = [""]
+hit_radius = 400

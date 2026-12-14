@@ -89,6 +89,7 @@ pauses on an unplugged pad.
 | `lift`     | 10         | lift (chunk vertex keyframes + collision morph) carries the player up to a ledge; animated floor texture |
 | `playground` | 10         | asset level (`assets/levels/playground/`), the starter level to edit: three floors joined by ramps, a gem trail, stepping stones, a hazard pool, a lift, two path enemies (the `walker` model asset); runs the trail into the deck's back wall |
 | `objects`  | 11         | asset level (`assets/levels/objects/`): a booster ramp into a supercharge, then a walled gallery of a metal chest (flame only rattles it, a charge breaks it), a flammable chest (flamed), the key and its locked chest, and a life chest (flamed, its 1-up collected) |
+| `wisps`    | 11         | asset level (`assets/levels/wisps/`): a wisp statue's rescue cutscene (the freed `wisp` asset, default camera path, voice, the player's stand-in), then a statue without one; both counted |
 | `arena`    | 10         | asset level (`assets/levels/arena/`): gems, a drawn-only arch, a ramp to a ledge, a hazard pool, an invisible fence, a rising platform and a spinner (object animations), the path enemy (the `walker` model asset) |
 
 A scenario module (`src/indigo/scenarios/<name>.py`) defines `SCENARIO`: the
@@ -220,6 +221,22 @@ enforce them.
   rebased onto the lowest corner any key reaches.
 - Zeroed detail-face aux bits, far colours equal to near colours and a
   simplified LOD all render correctly.
+
+**Wisp rescues**
+
+- A statue's cutscene (level dragon chunk `cutsceneId`) is read into RAM at
+  the start of the data-ext chunk, up to the statue's own model
+  (`g_apActorMeshTable[0xFA]`), over the level's other actor models; the
+  game reloads the chunk when it ends. A cutscene that does not fit is read
+  in two parts, the voice uploaded in between, so the builder puts the
+  statue's and its shards' models last and pads the chunk's start until the
+  largest cutscene fits in one read.
+- The freed wisp (type 510) and the player's stand-in (type 511) draw with
+  the chunk's two models (`g_apActorMeshTable[510]` / `[511]` alias
+  `g_pDragonRescueStatueModelData` / `MirrorModelData`) and play their first
+  animation once, frame `timer / 4` at `progress_per_tick` 0x20; the camera
+  takes one 0x18-byte key per two ticks; the voice uploads to the top of SPU
+  RAM, above the level's samples.
 
 **Portals and skies**
 

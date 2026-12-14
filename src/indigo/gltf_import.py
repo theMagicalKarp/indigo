@@ -75,10 +75,10 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from indigo import actor_kinds, conventions, gltf, mesh
+from indigo import actor_kinds, conventions, dragon, gltf, mesh, rescue
 from indigo import model as model_codec
 from indigo.binio import FormatError, expect
-from indigo.builder import LEVEL_TEXTURES, Affine, Level
+from indigo.builder import LEVEL_TEXTURES, Affine, Level, Rescue
 from indigo.conventions import ORIGIN, SCALE
 from indigo.geom import chunks as geom_chunks
 from indigo.geom import collision as geom_collision
@@ -484,6 +484,12 @@ def _actor(
         index = _ref(imp, node.name, kind.ref, ex, types)
         at = kind.ref.offset
         state = state[:at] + struct.pack("<i", index) + state[at + 4 :]
+    if kind is not None and kind.rescue and conventions.STATE.key not in node.extras:
+        state = _rescue(imp, node.name, pos, _yaw(imp, m), ex)
+    elif kind is not None and kind.rescue:
+        expect(len(state) >= rescue.STATE_BYTES,
+               f"actor {node.name!r}: state is {len(state)} bytes; a {kind.name} "
+               f"needs {rescue.STATE_BYTES:#x}")  # fmt: skip
     pointers = None
     path_state = kind.path if kind else None
     if conventions.PATH.key in ex:
@@ -504,6 +510,64 @@ def _actor(
     fields.update({k: int(v) for k, v in ex.items()})
     imp.level.actor(type_, pos, state, pointers, **fields)
     return kind
+
+
+MIN_CUTSCENE_SECONDS = 3.0  # the default camera path's least length
+
+
+def _rescue(imp: Imported, name: str, pos: Vec3, facing: int, ex: dict) -> bytes:
+    """A wisp statue's state block; with a cutscene (``cutscene``, default
+    on) the level's dragon chunk it plays: the ``wisp`` asset's first
+    action, the ``camera`` empty's path (or ``rescue.camera_path``) and the
+    voice."""
+    from indigo import model_assets
+
+    banner = int(ex.pop(conventions.BANNER.key, conventions.BANNER.default))
+    expect(0 <= banner < rescue.BANNERS,
+           f"actor {name!r}: banner {banner} not in 0..{rescue.BANNERS - 1}")  # fmt: skip
+    if not bool(ex.pop(conventions.CUTSCENE.key, conventions.CUTSCENE.default)):
+        for p in (conventions.WISP, conventions.CAMERA):
+            expect(p.key not in ex, f"actor {name!r}: {p.key} without a cutscene")
+        return rescue.statue(pos, facing, rescue.NONE, banner).state()
+    asset = str(ex.pop(conventions.WISP.key, conventions.WISP.default))
+    g, spec = model_assets.load(asset)
+    expect(bool(spec.anims and spec.anims[0]),
+           f"actor {name!r}: wisp {asset!r} has no action (model.toml anims)")  # fmt: skip
+    expect(spec.fps == rescue.FPS,
+           f"actor {name!r}: wisp {asset!r} bakes at {spec.fps:g} fps; a cutscene "
+           f"plays {rescue.FPS} (model.toml fps)")  # fmt: skip
+    baked = model_assets.baked(asset, (spec.anims[0],))
+    seconds = max(g.animation(spec.anims[0]).duration, MIN_CUTSCENE_SECONDS)
+    if conventions.CAMERA.key in ex:
+        camera = _camera_path(imp, name, str(ex.pop(conventions.CAMERA.key)))
+    else:
+        camera = rescue.camera_path(pos, facing, seconds)
+    index = imp.level.rescue(Rescue(baked.model, baked.texture, camera, rescue.voice()))
+    return rescue.statue(pos, facing, index, banner).state()
+
+
+def _camera_path(imp: Imported, name: str, camera: str) -> list[dragon.CamKey]:
+    """The path of the empty ``camera`` (or an ancestor) through the first
+    action that moves it, a key per 1/30 s, looking along its +X."""
+    g = imp.gltf
+    k = g.node(camera)
+    parents = g.parents()
+    chain = {k}
+    while k in parents:
+        k = parents[k]
+        chain.add(k)
+    k = g.node(camera)
+    anim = next((a for a in g.animations if any(c.node in chain for c in a.channels)), None)
+    expect(anim is not None, f"actor {name!r}: camera {camera!r} has no action moving it")
+    assert anim is not None
+    n = max(2, round(anim.duration * rescue.KEYS_PER_SECOND) + 1)
+    poses = []
+    for i in range(n):
+        w = g.world(g.pose(anim, anim.duration * i / (n - 1)))[k]
+        p = imp.to_world(gltf.apply(w, (0.0, 0.0, 0.0)))
+        f = imp.to_world(gltf.apply(w, (1.0, 0.0, 0.0)))
+        poses.append((p, (f[0] - p[0], f[1] - p[1], f[2] - p[2])))
+    return rescue.camera_keys(poses)
 
 
 def _material_texture(
@@ -856,14 +920,20 @@ def bake(
                     [frame(g.pose(anim, anim.duration * f / count)) for f in range(count)]
                 )
         order.append(which[name])
+    shift = model_shift(frames, n.name)
+    return Baked(_model(faces, list(colors), frames, order, shift, hit_radius), texture)
+
+
+def model_shift(frames: list[list[list[FVec]]], name: str) -> int:
+    """The finest AnimFields.scale whose vertex fields hold every frame."""
     pts = [p for fs in frames for f in fs for p in f]
     xy = max((max(abs(p[0]), abs(p[1])) for p in pts), default=1.0)
     z = max((abs(p[2]) for p in pts), default=1.0)
     shift = 0
     while xy / (1 << shift) > MODEL_FIELD - 1 or z / (4 << shift) > MODEL_FIELD - 1:
         shift += 1
-    expect(shift < 8, f"model {n.name!r} is too big")
-    return Baked(_model(faces, list(colors), frames, order, shift, hit_radius), texture)
+    expect(shift < 8, f"model {name!r} is too big")
+    return shift
 
 
 def _texel(uv: tuple[float, float], tex: geom_textures.Image, name: str) -> tuple[int, int]:

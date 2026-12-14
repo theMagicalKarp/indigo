@@ -30,7 +30,7 @@ PROBE_ACTORS = 64  # the actors a probe reads the mode of
 Script = list[tuple[int, str, int]]  # (VSync, buttons, hold VSyncs)
 
 # The input script: (VSync, buttons, hold). Jump and glide in place, run (back,
-# away from the spawn point's view, which in level 10 faces a dragon statue),
+# away from the spawn point's view, which in level 10 faces a statue),
 # charge, flame, turn.
 SCRIPT: Script = [
     (60, "cross", 4),
@@ -62,6 +62,7 @@ class Probe:
     lives: int  # g_nExtraLives
     key: int  # g_nLevelKeyState: 0 none, 1 carried, 2 its chest opened, 3 reward taken
     modes: bytes  # Actor.mode of the level's first PROBE_ACTORS actors
+    rescued: int = 0  # g_nTotalDragonsRescued
 
     def actor_gone(self, index: int) -> bool:
         """Whether actor ``index`` of the level's list is despawned (broken,
@@ -90,6 +91,7 @@ class Probe:
             word("g_nExtraLives"),
             word("g_nLevelKeyState"),
             modes,
+            word("g_nTotalDragonsRescued"),
         )
 
     def describe(self, names: dict[int, str]) -> str:

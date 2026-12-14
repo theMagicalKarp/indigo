@@ -15,6 +15,26 @@ SYMBOLS: dict[str, int] = {
     "g_nLevelKeyState": 0x80075830,
     "g_nTotalTreasureCollected": 0x80075860,
     "g_pActorListBase": 0x80075828,
+    "g_nTotalDragonsRescued": 0x80075750,
+}
+
+# The top-level mode (g_nGamestate, GS_*): value -> name.
+GAMESTATES: dict[int, str] = {
+    0: "GAMEPLAY",
+    1: "LEVEL_LOAD",
+    2: "PAUSE_MENU",
+    3: "INVENTORY",
+    4: "RESPAWN",
+    5: "GAME_OVER",
+    7: "FLIGHT_RESULTS",
+    8: "DRAGON_RESCUE",
+    9: "ARRIVAL_CAMERA",
+    10: "MENU_TRANSITION",
+    11: "SAVE_MENU",
+    12: "ACTOR_CUTSCENE",
+    13: "TITLE",
+    14: "CUTSCENE",
+    15: "CREDITS",
 }
 
 # The player's state machine (SPYRO_ST_*): value -> name.

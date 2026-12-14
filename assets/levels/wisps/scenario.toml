@@ -1,0 +1,11 @@
+what = "walk into a wisp statue: its cutscene plays and the wisp counts; then into one without a cutscene"
+frames = 1000
+script = [
+  [40, "up", 110],   # run at the statue: touching it starts the rescue (VSync ~150)
+  [720, "up", 110],  # after it the camera looks along +Y: on into the quiet statue
+]
+
+[check]
+seen_gamestates = ["DRAGON_RESCUE"]
+gone = ["Statue", "QuietStatue"]
+rescued = 2

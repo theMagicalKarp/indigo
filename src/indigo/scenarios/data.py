@@ -16,10 +16,12 @@ world units. ``end_z`` names a floor: a reference there adds PLAYER_RADIUS
 (the player's centre stands that far above it), a number is the player's centre as is.
 
 Checks read the last probe of the run (``run.Probe``): ``gems``,
-``health``, ``lives``, ``key`` (``g_nLevelKeyState``), ``vis_zone`` (ints),
+``health``, ``lives``, ``key`` (``g_nLevelKeyState``), ``rescued``
+(``g_nTotalDragonsRescued``), ``vis_zone`` (ints),
 ``state`` (a ``SPYRO_ST_*`` name or number), ``airborne`` (bool),
 ``x_between`` / ``y_between`` / ``z_between`` (inclusive [low, high] on the
 player's centre); ``seen_states`` (names) each some probe's state;
+``seen_gamestates`` (``GS_*`` names, ``"DRAGON_RESCUE"``) each some probe's gamestate;
 ``gone`` (actor names) each despawned by the end: broken, collected, killed;
 ``intact`` ([actor name, VSync] pairs) each still there at that VSync's probe.
 """
@@ -31,15 +33,15 @@ from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
-from indigo import run
+from indigo import game, run
 from indigo.binio import FormatError, expect
 from indigo.builder import PLAYER_RADIUS, Level
 from indigo.gltf_import import Imported, import_level
 from indigo.scenarios import Scenario
 
 KEYS = {"what", "frames", "script", "end_z", "check"}
-CHECKS = {"gems", "health", "lives", "key", "vis_zone", "state", "airborne"}
-CHECKS |= {"seen_states", "gone", "intact"} | {f"{a}_between" for a in "xyz"}
+CHECKS = {"gems", "health", "lives", "key", "rescued", "vis_zone", "state", "airborne"}
+CHECKS |= {"seen_states", "seen_gamestates", "gone", "intact"} | {f"{a}_between" for a in "xyz"}
 
 
 def load(directory: Path) -> Scenario:
@@ -88,6 +90,10 @@ def verify(checks: dict, r: run.RunResult, imp: Imported) -> list[str]:
         if key == "seen_states":
             seen = {names.get(p.state, str(p.state)) for p in r.probes}
             out += [f"no probe in state {s}" for s in want if s not in seen]
+            continue
+        if key == "seen_gamestates":
+            seen = {game.GAMESTATES.get(p.gamestate, str(p.gamestate)) for p in r.probes}
+            out += [f"no probe in gamestate {s}" for s in want if s not in seen]
             continue
         if key == "gone":
             for name in want:

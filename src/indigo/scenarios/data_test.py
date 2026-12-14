@@ -53,3 +53,14 @@ def test_actor_and_state_checks() -> None:
     assert walker == 0
     with pytest.raises(FormatError, match="no probe at VSync 30"):
         data.verify({"intact": [["Walker", 30]]}, r, imp)
+
+
+def test_rescue_checks() -> None:
+    imp = import_gltf(actor_doc(path=["P1"]).gltf())
+    rescuing = Probe(25, 8, (0, 0, 0), 0, 0, 3, 0, -1, b"", 4, 0, b"", rescued=1)
+    r = RunResult(0, 500, 9, probes=[rescuing, _probe((0, 0, 0), 0)])
+    assert data.verify({"seen_gamestates": ["DRAGON_RESCUE"], "rescued": 0}, r, imp) == []
+    assert data.verify({"seen_gamestates": ["SAVE_MENU"], "rescued": 1}, r, imp) == [
+        "no probe in gamestate SAVE_MENU",
+        "rescued 0, not 1",
+    ]
