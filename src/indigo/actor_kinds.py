@@ -26,6 +26,8 @@ LOCKED_CHEST = 174  # ACTOR_TYPE_LOCKED_CHEST
 WOOD_CHEST = 194  # ACTOR_TYPE_WOOD_CHEST: any hit breaks it
 WOBBLE_CHEST = 195  # ACTOR_TYPE_WOBBLE_CHEST: only a charge breaks it
 LIFE_CHEST = 421  # ACTOR_TYPE_LIFE_CHEST
+WISP_STATUE = 0xFA  # ACTOR_TYPE_DRAGON_STATUE: a trapped wisp (``rescue``)
+STATUE_SHARD = 0xFB  # ACTOR_TYPE_STATUE_SHARD: what a statue bursts into
 GROUND_VALID = -0x80000000  # ACTOR_GROUND_VALID: settles onto the ground below at load
 KILL_NEVER_RESPAWN = 0x7D  # ACTOR_KILL_GROUP_NEVER_RESPAWN: chests, keys
 GEM_5, GEM_25 = 85, 87  # ACTOR_TYPE_GEM_5 / _25, as drop_kind
@@ -41,6 +43,9 @@ LIFE_SHARDS = {423: PLANK, 424: PLANK, 425: CHIP}
 # host level ids whose overlay has an UpdateActors arm for the type
 _ALL = {w * 10 + k for w in range(1, 7) for k in range(6)} - {65}
 _FLIGHT = {15, 25, 35, 45, 55, 65}
+# the overlays with an ACTOR_TYPE_DRAGON_STATUE arm (open-spyro's src/overlays/level_<index>_*)
+_STATUE_INDICES = (0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25,
+                   26, 27, 28, 30, 31, 32)  # fmt: skip
 
 
 def walker_state(nodes: list[Vec3]) -> tuple[bytes, dict[int, int]]:
@@ -75,6 +80,7 @@ class Kind:
     spawns: dict[int, str] = field(default_factory=dict)  # spawned type -> its model asset
     hosts: frozenset[int] | None = None  # host level ids that run it (None: unchecked)
     ref: Ref | None = None
+    rescue: bool = False  # a wisp statue: its state and cutscene come from ``rescue``
     doc: str = ""  # what it does, for the README
 
 
@@ -140,6 +146,23 @@ KINDS: dict[int, Kind] = {
         spawns=SPARKLE_SHARDS,
         hosts=frozenset(_ALL - _FLIGHT - {10, 12}),
         doc="flame only rattles it; a charge breaks it; drops `drop_kind`",
+    ),
+    WISP_STATUE: Kind(
+        "wisp statue",
+        anims=1,
+        state=bytes(0x54),  # DragonStatueState (``rescue.Statue``)
+        fields=dict(
+            kill_group=KILL_NEVER_RESPAWN,
+            render_list=0x20,
+            cull_radius=32,
+            update_dist=16,
+            sound_range=9,
+        ),  # fmt: skip
+        model="actors/wisp_statue",
+        spawns={STATUE_SHARD: "actors/statue_shard"},
+        hosts=frozenset((k // 6 + 1) * 10 + k % 6 for k in _STATUE_INDICES),
+        rescue=True,
+        doc="touched, frees its wisp: a cutscene (below), and the rescue count goes up",
     ),
     LIFE_CHEST: Kind(
         "life chest",

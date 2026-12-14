@@ -155,6 +155,10 @@ from its name (case-insensitive; Blender's `.001` suffixes are ignored):
 | `path` | names |  | a path actor's route: the objects it walks between |
 | `state` | string | the type's (below) | any other actor's state block, as hex bytes |
 | `key` | string | the scene's only key | a locked chest's key: the key actor's name |
+| `cutscene` | bool | `true` | a wisp statue's: false frees the wisp at once, without one |
+| `wisp` | string | `"actors/wisp"` | a wisp statue's freed wisp: a model asset, whose `model.toml`'s first action plays through the cutscene |
+| `camera` | string | a swing round the wisp | a wisp statue's cutscene camera: an animated empty, looking along its +X through its action |
+| `banner` | int | `0` | a wisp statue's banner: which of the host game's names it shows |
 <!-- END conventions:actor -->
 
 Record fields by name override the type's defaults (below), which override
@@ -176,6 +180,7 @@ hex bytes):
 | 174 | locked chest | opens when the player walks up facing it carrying its key (a supercharge bursts it too); drops `drop_kind` | 1 | `actors/locked_chest` | 11, 12, 20, 21, 23, 24, 30, 40, 43, 44, 52, 54, 61 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `87` |
 | 194 | flammable chest | flame or charge breaks it; drops `drop_kind` | 1 | `actors/wood_chest` | 10..14, 20..24, 30..34, 40..44, 50..54, 60..64 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `85` |
 | 195 | metal chest | flame only rattles it; a charge breaks it; drops `drop_kind` | 1 | `actors/metal_chest` | 11, 13, 14, 20..24, 30..34, 40..44, 50..54, 60..64 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `85` |
+| 250 | wisp statue | touched, frees its wisp: a cutscene (below), and the rescue count goes up | 1 | `actors/wisp_statue` | 10..14, 20..24, 30..34, 40..44, 50..54, 60..62 | `kill_group` `125`, `render_list` `32`, `cull_radius` `32`, `update_dist` `16`, `sound_range` `9` |
 | 421 | life chest | lifts its lid now and then to show its 1-up; any hit breaks it and drops `drop_kind` | 2 | `actors/life_chest` | 10..13, 20..23, 30, 31, 33, 40..44, 50..54, 61, 62 | `kill_group` `125`, `render_list` `32`, `ground_code` `-0x80000000`, `drop_kind` `14` |
 <!-- END conventions:actor-types -->
 
@@ -209,6 +214,43 @@ avoid it).
   `key = "<the key's name>"`. The game tracks one key per level.
 - **Life chest** (`type = 421`): every few seconds it rattles and lifts its
   lid to show its 1-up; any hit breaks it and drops the 1-up.
+
+### Wisp statues
+
+A **wisp statue** (`type = 250`) is a wisp, a little flame-crested spirit,
+curled up in stone on a plinth (`actors/wisp_statue`). When the player
+touches it the wisp is freed and the rescue count goes up, with a cutscene:
+the player is swept round to stand in front of the statue (its +X faces
+them), the statue bursts into crystal shards (`actors/statue_shard`), the
+freed wisp grows in its place, turns to the player and plays its action
+while the camera moves, then it flies off and the counter ticks up. X skips
+the middle part. Its properties:
+
+- `wisp`: the freed wisp's model asset (default `actors/wisp`). The first
+  action in its `model.toml`'s `anims` plays once through the cutscene,
+  starting the moment the wisp appears: make its first frame the statue's
+  pose. The cutscene lasts the action's length, at least 3 s.
+- `camera`: an empty with an action, named; the camera follows it through
+  that action, looking along its +X (keyframe it in Blender like any object;
+  give the action the length you want the cutscene to last). Without one the
+  camera swings round from behind the player's left shoulder to the front of
+  the wisp, pulling back as it goes.
+- `cutscene = false`: no cutscene; touching the statue counts the rescue and
+  it vanishes.
+- `banner`: which of the host game's names the banner shows.
+
+A level holds at most 6 statues with cutscenes. Each carries its wisp's
+model, its camera path, a short chime for the wisp's voice and a stand-in
+for the player (their `idle` action, from `models/player`); the statue's
+model is placed after room for the biggest of them in the level's model
+data, as the game streams a cutscene in over the models before it.
+`levels/wisps` has one statue of each kind. Two host levels rewrite a
+statue's cutscene in code: in level 10 the second cutscene statue plays the
+third cutscene once any of levels 11..13 or 15 has been left, and level 60
+plays the second cutscene, from a camera of its own, at every statue once
+level 63 has been. The builder refuses those levels without the cutscenes
+they may play. `banner` is 0..78, and a `wisp` asset bakes at the cutscene's
+15 fps (its `model.toml`'s `fps`).
 
 Every actor runs in its host level's overlay (`indigo_level`), and only some
 overlays have the code for each type: the table's host levels. The importer

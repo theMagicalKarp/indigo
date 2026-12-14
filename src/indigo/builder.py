@@ -26,22 +26,25 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from indigo import (
     archive,
     assets,
     bundle,
+    dragon,
     game,
     level,
     mesh,
     model,
     pete,
+    rescue,
     sample_bank,
     sky,
     world_chunks,
     world_tables,
 )
-from indigo.binio import FormatError, expect
+from indigo.binio import SECTOR, FormatError, expect, pad_to
 from indigo.collision import CollisionTri
 from indigo.geom import chunks as geom_chunks
 from indigo.geom import collision as geom_collision
@@ -52,6 +55,9 @@ from indigo.geom import sky as geom_sky
 from indigo.geom import textures as geom_textures
 from indigo.geom import uvbake
 from indigo.textures import UvPair
+
+if TYPE_CHECKING:
+    from indigo.player_asset import PlayerModel
 
 Vec3 = tuple[int, int, int]
 Rgb = tuple[int, int, int]
@@ -65,6 +71,7 @@ LEVEL_IDS = frozenset(w * 10 + k for w in range(1, 7) for k in range(6)) - {65} 
 SOUNDS = 80  # sound-bank entries, one tone each; sound ids 0..SOUNDS-1 map to them
 PETE_MAX = 237568  # the disc's pete: it loads below the stack, above the level's work area
 POOL_RESERVE = 0x5000  # zeroed room after the archive's actors for the dynamic actor pool
+WISP_STATUE, STATUE_SHARD = 0xFA, 0xFB  # ACTOR_TYPE_DRAGON_STATUE / _STATUE_SHARD
 
 # The resident models ``pete`` carries besides the player (g_apActorMeshTable
 # slots: gems, HUD icons, letters, ...), all simple models; the code indexes
@@ -134,6 +141,19 @@ def _round(p: tuple[float, float, float]) -> Vec3:
 
 
 Segment = tuple[int, int, int]  # key a, key b, ticks: show a, blending to b over the ticks
+
+
+@dataclass
+class Rescue:
+    """A wisp statue's cutscene (``rescue``): the freed wisp, whose first
+    animation plays through it (faces' UVs are texels of ``texture``), the
+    camera path and the wisp's voice (SPU ADPCM). The player's stand-in is
+    added at build, from the player's model."""
+
+    wisp: model.Model
+    texture: geom_textures.Image | None
+    camera: list[dragon.CamKey]
+    voice: bytes
 
 
 @dataclass
@@ -261,6 +281,7 @@ class Level:
     model_textures: dict[int, geom_textures.Image] = field(default_factory=dict)  # by mesh slot
     triggers: list[world_tables.TriggerRegion] = field(default_factory=list)
     portals: list[bundle.Portal] = field(default_factory=list)
+    rescues: list[Rescue] = field(default_factory=list)  # the level's dragon chunks
 
     def trigger(self, type_: int, *data: int) -> int:
         """A trigger region (``TriggerRegionType`` and its data words); returns
@@ -311,6 +332,13 @@ class Level:
             archive.Actor(type_, pos, offset, bytes_={**ACTOR_DEFAULTS, **fields}, **words)
         )
         return len(self.actors) - 1
+
+    def rescue(self, r: Rescue) -> int:
+        """Add a wisp-rescue cutscene; returns its index (a statue's ``cutsceneId``)."""
+        expect(len(self.rescues) < level.DRAGON_CHUNKS_MAX,
+               f"at most {level.DRAGON_CHUNKS_MAX} wisp cutscenes per level")  # fmt: skip
+        self.rescues.append(r)
+        return len(self.rescues) - 1
 
     def gem(self, x: int, y: int, floor_z: int, value: int = 1) -> int:
         """A gem worth ``value`` (1, 2, 5, 10 or 25) lying on the floor at
@@ -701,6 +729,7 @@ class Level:
     def build(self) -> Built:
         """The level's data slot and ``pete``."""
         expect(bool(self.faces and self.tris), "a level needs some geometry")
+        self._check_cutscenes()
         engine = _engine_textures(self.engine_textures)
         n = len(engine)
         from indigo import player_asset  # it imports the glTF importer, which imports us
@@ -710,7 +739,11 @@ class Level:
         skin = player_model.texture if player_model else None
         room = uvbake.WORLD_TEXTURES - len(self.images)
         assigned = uvbake.assign(self.uv_faces, room)
-        self._check_texture_budget(n, skin, len(assigned.records))
+        # statues sharing a wisp asset share its (cached) texture: pack it once
+        rescue_textures = list(
+            {id(r.texture): r.texture for r in self.rescues if r.texture is not None}.values()
+        )
+        self._check_texture_budget(n, skin, len(assigned.records), rescue_textures)
         faces, groups = self._quads(self._uv_faces(assigned), assigned)
         records = [uvbake.bake(self.sources[r.source], r) for r in assigned.records]
         faces = _far_colors(faces, self.images + [tile for _, tile in records])
@@ -720,11 +753,15 @@ class Level:
         big = sorted(self.model_textures)
         packed = geom_textures.pack(
             list(engine.values()) + self.images,
-            ([skin] if skin else []) + [self.model_textures[k] for k in big],
+            ([skin] if skin else []) + [self.model_textures[k] for k in big] + rescue_textures,
             lead=n,
             records=records,
         )
-        placed = dict(zip(big, packed.big[1:] if skin else packed.big, strict=True))
+        placed_big = packed.big[1:] if skin else packed.big
+        placed = dict(zip(big, placed_big[: len(big)], strict=True))
+        rescue_placed = {
+            id(img): p for img, p in zip(rescue_textures, placed_big[len(big) :], strict=True)
+        }
         recs = dict(zip(engine, packed.textures[:n], strict=True))
 
         def pair(name: str, abr: int = 0) -> tuple[int, int]:
@@ -774,17 +811,25 @@ class Level:
             level.StreamedModel(k, _point_faces(m, placed[k]) if k in placed else m)
             for k, m in sorted(self.models.items())
         ]
-        data_ext = level.DataExt(models, list(range(len(models))))
-        slot = level.LevelSlot(packed.pages, world, data_ext, arc, dragon_chunks=[])
+        if skin is not None:
+            p = packed.big[0]
+            at = (p.clut, p.tpage & ~geom_textures.TPAGE_FLAGS, p.u0, p.v0)
+        else:
+            r = recs["player"].lod[0]
+            at = (r.clut, r.tpage & ~geom_textures.TPAGE_FLAGS, r.u0, r.v0)
+        chunks_ = []
+        if self.rescues:
+            stand_in = _stand_in(player_model, at)
+            for r in self.rescues:
+                m = r.wisp
+                if r.texture is not None:
+                    m = _point_faces(m, rescue_placed[id(r.texture)])
+                chunks_.append(dragon.DragonRescue(r.voice, m, stand_in, r.camera))
+        data_ext = _data_ext(models, chunks_)
+        slot = level.LevelSlot(packed.pages, world, data_ext, arc, dragon_chunks=chunks_)
         if player_model is None:
             player = geom_player.resident_model(_face_texture(recs["player"].lod[0]), counts)
         else:
-            if skin is not None:
-                p = packed.big[0]
-                at = (p.clut, p.tpage & ~geom_textures.TPAGE_FLAGS, p.u0, p.v0)
-            else:
-                r = recs["player"].lod[0]
-                at = (r.clut, r.tpage & ~geom_textures.TPAGE_FLAGS, r.u0, r.v0)
             player = player_asset.resident_model(player_model, *at)
         built_pete = _pete(player)
         size = len(pete.encode(built_pete))
@@ -844,8 +889,29 @@ class Level:
         keep = [k for k in range(len(out)) if k not in gone]
         return [out[k] for k in keep], [self.face_groups[k] for k in keep]
 
+    def _check_cutscenes(self) -> None:
+        """Every cutscene a statue may play exists, the host's rewrites
+        (``rescue.played``) included: a missing one streams in nothing."""
+        for a in self.actors:
+            if a.type != WISP_STATUE:
+                continue
+            expect(
+                a.state + rescue.STATE_BYTES <= len(self.heap),
+                f"wisp statue at {a.pos}: state under {rescue.STATE_BYTES:#x} bytes",
+            )
+            (cutscene,) = struct.unpack_from("<i", self.heap, a.state + rescue.CUTSCENE_AT)
+            had = "none" if cutscene == rescue.NONE else f"cutscene {cutscene}"
+            for k in sorted(rescue.played(self.level_id, cutscene)):
+                expect(k < len(self.rescues),
+                       f"level {self.level_id} plays wisp cutscene {k} at a statue with "
+                       f"{had}, but has {len(self.rescues)}; add cutscene statues")  # fmt: skip
+
     def _check_texture_budget(
-        self, engine: int, skin: geom_textures.Image | None, records: int = 0
+        self,
+        engine: int,
+        skin: geom_textures.Image | None,
+        records: int = 0,
+        rescues: list[geom_textures.Image] | None = None,
     ) -> None:
         """Fail, naming the biggest users, when the textures overflow the pages
         or the world texture table (7-bit indices)."""
@@ -857,7 +923,8 @@ class Level:
                 f"{len(self.uv_faces)} UV-mapped triangles): reuse UV layouts (tiling "
                 "faces with matching UVs share records) or use fewer textures"
             )
-        models = len(self.model_textures) + (skin is not None)
+        rescues = rescues or []
+        models = len(self.model_textures) + (skin is not None) + len(rescues)
         slots = geom_textures.capacity(engine + world, models)
         users = [("engine", engine), ("world tiles", len(self.images))]
         if records:
@@ -869,10 +936,44 @@ class Level:
             for k, img in sorted(self.model_textures.items())
             for a, d in [geom_textures.slots_for(img)]
         ]
+        users += [
+            (f"wisp texture {k}", math.prod(geom_textures.slots_for(img)))
+            for k, img in enumerate(rescues)
+        ]
         need = sum(n for _, n in users)
         if need > slots:
             top = ", ".join(f"{k} {n}" for k, n in sorted(users, key=lambda u: -u[1])[:4])
             raise FormatError(f"textures: {need} slots needed, {slots} free: {top}")
+
+
+def _data_ext(
+    models: list[level.StreamedModel], chunks: list[dragon.DragonRescue]
+) -> level.DataExt:
+    """The data-ext chunk, laid out for wisp cutscenes: a cutscene streams
+    in over the start of the chunk, up to the statue's model (actor type
+    WISP_STATUE; the game reloads the rest afterwards), so the statue's
+    model and its shards' come last, far enough in (leading zeros) for the
+    largest cutscene to fit before them in one read."""
+    order = list(range(len(models)))
+    if not chunks:
+        return level.DataExt(models, order)
+    last = [k for k, m in enumerate(models) if m.mesh_slot in (WISP_STATUE, STATUE_SHARD)]
+    order = [k for k in order if k not in last] + sorted(last, key=lambda k: models[k].mesh_slot)
+    statues = [k for k in last if models[k].mesh_slot == WISP_STATUE]
+    expect(len(statues) == 1, "wisp cutscenes without a wisp statue's model")
+    statue = statues[0]
+    before = sum(len(level.encode_streamed(models[k])) for k in order[: order.index(statue)])
+    need = max(len(pad_to(dragon.encode(c), SECTOR)) for c in chunks)
+    return level.DataExt(models, order, max(0, need - before + 3) & ~3)
+
+
+def _stand_in(player: PlayerModel | None, at: tuple[int, int, int, int]) -> model.Model:
+    """The player's stand-in in a wisp cutscene: the player's idle animation
+    (a crude box without a player asset)."""
+    if player is None:
+        return geom_models.box_actor([2], (0x50, 0x40, 0x2C0), ((200, 120, 40), (160, 90, 30)), 0)
+    poses = [player.poses[k] for k in player.frames[0]]  # SPYRO_ANIMID_IDLE
+    return rescue.stand_in(player.faces, player.colors, poses, at)
 
 
 def _point_faces(m: model.Model, p: geom_textures.Placed) -> model.Model:
