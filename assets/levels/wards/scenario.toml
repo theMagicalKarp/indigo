@@ -1,0 +1,13 @@
+what = "wards: the player charges a patrol ward (host 13) walking its path across their way; its gem collected, it lies dazed, and bursts once they are far; walking on, a ward guarding the far end walks at them and shoves them back with its shield (a health)"
+frames = 700
+# charge the patrol from its side; walk on to the guard
+script = [[40, "up+square", 85], [230, "up", 140]]
+
+[check]
+# WARD_TO_NODE, _KNOCKED, _DAZED; the guard's WARD_ADVANCE
+seen_modes = [["Patrol", 98], ["Patrol", 4], ["Patrol", 5], ["Guard", 1]]
+seen_states = ["KNOCKBACK_2"]
+gone = ["Patrol"]
+intact = [["Guard", 700]]
+gems = 5
+health = 2

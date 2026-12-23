@@ -1,0 +1,5 @@
+# One of a breakable wall's four parts (type 132): a speck inside the wall whose
+# collision, an upright capsule, is the wall's solid, hittable stretch
+anims = [""]
+hit_radius = 400
+hit_height = 1400

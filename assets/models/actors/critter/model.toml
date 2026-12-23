@@ -1,0 +1,5 @@
+# The wandering critters (types 236, 412, 413): each type
+# picks the actions it plays (actor_kinds); a scene's `anims` override them
+anims = ["Walk", "Knocked", "Rest"]
+hit_radius = 250
+mesh = "Critter"

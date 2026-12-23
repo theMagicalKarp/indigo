@@ -1,0 +1,3 @@
+# A power shot (type 82): the automaton's spray, then (1) a pod's, feeding him
+anims = ["", ""]
+hit_radius = 0

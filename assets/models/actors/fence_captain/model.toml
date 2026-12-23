@@ -1,0 +1,8 @@
+# The fence captain (type 204), a hooded ghost with a lantern in each hand:
+# FCAPTAIN_WATCH, _SUMMON (also played walking to another point), (2),
+# _VOLLEY and _KNOCKED (actor_modes.h). Its wisps leave its lanterns,
+# attach points 0 and 1
+anims = ["Watch", "Summon", "Drift", "Volley", "Knocked"]
+hit_radius = 400
+mesh = "FenceCaptain"
+attach = ["LanternL", "LanternR"]

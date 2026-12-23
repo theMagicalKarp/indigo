@@ -1,7 +1,9 @@
 """Portal: a portal in front of the player leads to a second synthetic level
 (hosted by level 11's overlay). The player runs into it, its guide actor flies
 it through, the level transition streams the second level in from the disc
-and it ends standing in it.
+and it ends standing in it. The second level's sky is a dome with a band of
+cloud over it, modelled (one triangle, too wide for a sky chunk: cut to fit);
+the portal shows it as the player goes through.
 
 The first level is hosted by level 10's overlay, the second by level 11's:
 the disc carries both overlays and both data slots.
@@ -12,6 +14,7 @@ from __future__ import annotations
 from indigo import run
 from indigo.builder import PLAYER_RADIUS, STONE_HILL, Level
 from indigo.geom.collision import CELL
+from indigo.geom.sky import SkyTri
 from indigo.geom.textures import checker
 from indigo.scenarios import Scenario
 
@@ -57,6 +60,8 @@ def destination() -> Level:
     grass = lvl.texture(checker((90, 170, 90), (60, 130, 60)))
     lo, hi = CENTRE - 6 * CELL, CENTRE + 6 * CELL
     lvl.floor(lo, lo, hi, hi, DEST_Z, grass)
+    cloud, edge = (250, 240, 230), (200, 120, 60)
+    lvl.sky_mesh("cloud", [SkyTri(((1, -1, 0.2), (1, 1, 0.2), (1, 0, 1)), (edge, edge, cloud))])
     lvl.spawn_on(CENTRE, CENTRE, DEST_Z)
     return lvl
 

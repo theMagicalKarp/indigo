@@ -1,0 +1,7 @@
+what = "gossips: the villagers of `villagers` in level 31, whose code has the second (`calls`) sound at its friend as it starts to talk: the first chats with the player walking by, and the second runs off as they come near"
+frames = 600
+script = [[40, "up", 175]]
+
+[check]
+seen_anims = [["Chatter", 4]]  # VILLAGER_ANIM_CHATTER
+seen_modes = [["Facer", 90], ["Facer", 91]]  # VILLAGER_PANIC, _RUN

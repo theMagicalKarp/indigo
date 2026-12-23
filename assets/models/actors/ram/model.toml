@@ -1,0 +1,17 @@
+# The rearing critter (type 113): one action per REAR_* mode / animation
+# (actor_modes.h)
+anims = [
+  "Idle",         # 0 idle
+  "Fidget",       # 1 REAR_ANIM_FIDGET
+  "Notice",       # 2 notice
+  "Rear",         # 3 rear up
+  "Reared",       # 4 reared
+  "Shove",        # 5 shove
+  "Drop",         # 6 drop back down
+  "Knocked",      # 7 knocked away
+  "Gloat",        # 8 gloat
+  "",             # 9 unused
+  "RearedFidget", # 10 REAR_ANIM_REARED_FIDGET
+]
+hit_radius = 420
+mesh = "Ram"

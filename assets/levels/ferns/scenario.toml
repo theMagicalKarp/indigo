@@ -1,0 +1,8 @@
+what = "ferns: animated scenery (host 10) sways; flamed, a fern curls up and holds so, while another sways on; a timed emitter gives off motes; an unseen patch rider behind a wall takes the wall and sparks out of it"
+frames = 300
+script = [[40, "up", 35], [100, "circle", 15]]
+
+[check]
+# SCENERY_ANIM_HIT, _AFTER_HIT; the other's idle
+seen_anims = [["Fern", 1], ["Fern", 2], ["Other", 0]]
+intact = [["Fern", 300], ["Other", 300], ["Motes", 300], ["Sparks", 300]]

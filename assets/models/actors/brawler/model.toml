@@ -1,0 +1,14 @@
+# The brawler (type 184), a red-fisted boxer with a swooper riding its
+# shoulders: BRAWLER_IDLE, (_SEND), _RAISE, _GUARD, _PUNCH (its fist strikes on
+# frames 5..7), _LOWER, _KNOCKED (actor_modes.h)
+anims = ["Idle", "", "Raise", "Guard", "Punch", "Lower", "Knocked"]
+hit_radius = 460
+mesh = "Brawler"
+attach = ["Fist"]
+
+[hurt]  # its punch's frames 5..7 reach a player it punches at (the originals' a 3072 sphere)
+at = "Fist"
+radius = 1800
+anims = ["Punch"]
+start = 5
+stop = 8

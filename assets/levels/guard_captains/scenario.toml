@@ -1,0 +1,10 @@
+what = "guard captains: a fighting guard captain (host 31, `post` 3) draws as the player walks up and strikes, pinning them (a health); flamed, it is knocked away and bursts. Walking on, the player rouses a lookout (`post` 1, `range` 8), which draws, advances along its path and fights them (a health)"
+frames = 1000
+script = [[40, "up", 45], [330, "up", 15], [440, "up", 60], [520, "circle", 20], [600, "up", 110]]
+
+[check]
+# CAPTAIN_FIGHT, _KNOCKED; the lookout's CAPTAIN_DRAW_ADVANCE, _ADVANCE, _FIGHT
+seen_modes = [["Fighter", 6], ["Fighter", 3], ["Lookout", 22], ["Lookout", 1], ["Lookout", 6]]
+seen_states = ["HURT_PINNED"]
+health = 1
+gone = ["Fighter"]

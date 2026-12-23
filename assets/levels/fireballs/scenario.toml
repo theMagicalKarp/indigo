@@ -1,0 +1,10 @@
+what = "fireballs: up the field a gunner soldier (host 20, `role` 8) mans a fireball cannon (type 225) and lobs fireballs at the player; nearer, a cannon pointing up the field is crewed by a patrolling soldier, which the player flames as it comes at them. Crewless, the cannon flamed from behind smokes and lobs a fireball at its mark far up the field, a reward burst (type 417), which bursts and sinks the gate it `drives`"
+frames = 800
+script = [[40, "up", 40], [280, "circle", 25], [400, "up", 19], [450, "circle", 20]]
+
+[check]
+# the gunner's SOLDIER_GUNNER and its cannon's FBCANNON_ANIM_FIRE; the crew's
+# SOLDIER_KNOCKED; the near cannon's FBCANNON_FUSE
+seen_modes = [["Gunner", 8], ["Crew", 3], ["CannonB", 2]]
+seen_anims = [["CannonA", 3], ["CannonB", 3]]
+gone = ["Crew", "Mark"]

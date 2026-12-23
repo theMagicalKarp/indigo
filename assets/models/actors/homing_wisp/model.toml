@@ -1,0 +1,4 @@
+# A sorcerer's homing wisp (type 295): it flies at the player, knocking them
+# back
+anims = [""]
+hit_radius = 0

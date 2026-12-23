@@ -1,0 +1,3 @@
+# The flying ember (type 155) an alarm sentry fires: its origin is its centre
+anims = [""]
+hit_radius = 0

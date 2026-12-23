@@ -1,0 +1,6 @@
+# The path charger (type 166), an armour-browed boar: PCHARGER_PATROL (its
+# walk), _KNOCKED (plays out, then it bursts), _CHARGE, (3), PCHARGER_ANIM_BUTT
+# (frame 4 throws the player), (5), PCHARGER_TAUNT, _TAUNT_ALT (actor_modes.h)
+anims = ["Walk", "Knocked", "Charge", "", "Butt", "", "Taunt", "Taunt"]
+hit_radius = 560
+mesh = "PathCharger"

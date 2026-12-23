@@ -1,0 +1,9 @@
+what = "barrel brawl: a carried thrower (host 61) swings its barrel down on the player (a health) and gloats; they flame the barrel, which bursts in its hands (a health); it fights on bare-handed until a flame knocks it away"
+frames = 600
+script = [[40, "up", 95], [265, "circle", 12], [430, "up", 24], [475, "circle", 12]]
+
+[check]
+# CTHROW_HELD_SWING, _GLOAT, _DROP, _BARE_READY, _BARE_SWING, _KNOCKED; the barrel's FUSE
+seen_modes = [["Thrower", 3], ["Thrower", 5], ["Thrower", 11], ["Thrower", 8], ["Thrower", 9], ["Thrower", 12], ["Held", 1]]
+health = 1
+gone = ["Thrower", "Held"]

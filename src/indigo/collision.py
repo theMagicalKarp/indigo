@@ -101,6 +101,40 @@ def _pack_tri(verts: tuple[Vec3, Vec3, Vec3], flags: int) -> list[int]:
     return [v - (1 << 32) if v & 0x80000000 else v for v in out]
 
 
+def _unpack_morph_tri(wx: int, wy: int, wz: int) -> tuple[Vec3, Vec3, Vec3]:
+    """A collision morph keyframe's triangle: three words like a triangle's x
+    word (``base:14 | d1:9 signed | d2:9 signed``), z included, so any corner
+    may be lowest; the engine writes it back as a triangle (lowest corner
+    first, no flags: ``ResetWorldChunkAnimations``)."""
+
+    def axis(w: int) -> tuple[int, int, int]:
+        b = w & 0x3FFF
+        return b, b + _sext((w >> 14) & 0x1FF, 9), b + _sext((w >> 23) & 0x1FF, 9)
+
+    xs, ys, zs = axis(wx), axis(wy), axis(wz)
+
+    def vert(k: int) -> Vec3:
+        return xs[k] << COORD_SHIFT, ys[k] << COORD_SHIFT, zs[k] << COORD_SHIFT
+
+    return vert(0), vert(1), vert(2)
+
+
+def _pack_morph_tri(verts: tuple[Vec3, Vec3, Vec3]) -> list[int]:
+    """``_unpack_morph_tri``'s words."""
+    out = []
+    for axis in range(3):
+        u = []
+        for v in verts:
+            expect(v[axis] % (1 << COORD_SHIFT) == 0, f"vertex {v} not a multiple of 16")
+            u.append(v[axis] >> COORD_SHIFT)
+        b, d1, d2 = u[0], u[1] - u[0], u[2] - u[0]
+        expect(0 <= b < 0x4000, f"coordinate {b} out of range")
+        expect(-256 <= d1 < 256 and -256 <= d2 < 256, f"triangle too large on axis {axis}")
+        w = (b | (d1 & 0x1FF) << 14 | (d2 & 0x1FF) << 23) & 0xFFFFFFFF
+        out.append(w - (1 << 32) if w & 0x80000000 else w)
+    return out
+
+
 def _ushorts(data: bytes, off: int, n: int) -> list[int]:
     return list(struct.unpack_from(f"<{n}H", data, off))
 

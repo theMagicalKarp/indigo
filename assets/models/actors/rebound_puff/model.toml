@@ -1,0 +1,4 @@
+# A rebound ground's impact (type 234): a burst of dust that spins out and is
+# gone once its animation ends
+anims = ["Puff"]
+hit_radius = 0

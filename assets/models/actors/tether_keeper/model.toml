@@ -1,0 +1,14 @@
+# The tether keeper (type 284), a robed wizard with a staff: KEEPER_IDLE,
+# _REACT (its staff sweeps down on frames 10..17), _COMMAND, _WATCH_GUARD,
+# _STEP_OUT, _KNOCKED, _KNOCKED_ALT, _STRUCK (actor_modes.h)
+anims = ["Idle", "React", "Command", "WatchGuard", "StepOut", "Knocked", "KnockedAlt", "Struck"]
+hit_radius = 500
+mesh = "TetherKeeper"
+attach = ["Staff"]
+
+[hurt]  # its staff's sweep, frames 10..17 (the originals' a 1400 sphere ahead)
+at = "Staff"
+radius = 1400
+anims = ["React"]
+start = 10
+stop = 18

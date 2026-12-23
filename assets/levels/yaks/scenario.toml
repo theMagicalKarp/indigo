@@ -1,0 +1,13 @@
+what = "yaks: a charging yak (host 23) rouses as the player walks up, butts and pins them (a health), then holds; flamed, it is knocked away and its gem collected; the player bonks off a tough ram at each of four charges, staggering it, and the fourth knocks it away, its gem collected"
+frames = 850
+# walk up to the yak; once free, close in flaming it; charge the tough ram
+script = [[40, "up", 68], [225, "up+circle", 30], [400, "up+square", 330]]
+
+[check]
+# YAK_ROUSE, _BUTT, _BUTT_HOLD, _KNOCKED; TRAM_STAGGER, _KNOCKED
+seen_modes = [["Yak", 2], ["Yak", 4], ["Yak", 7], ["Yak", 6], ["Tough", 6]]
+seen_states = ["HURT_PINNED"]
+health_at = [[150, 3], [175, 2]]
+gone = ["Yak", "Tough"]
+gems = 15
+health = 2

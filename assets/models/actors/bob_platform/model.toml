@@ -1,0 +1,8 @@
+# The bobbing platform (type 296), a floating mossy slab: PPLAT_BOB, PPLAT_BREAK
+# (flamed or supercharged: it crumbles and is gone) (actor_modes.h). Its rider
+# stands on attach point 0. It is solid, as
+# the originals'
+anims = ["Bob", "Break"]
+hit_radius = 700
+mesh = "BobPlatform"
+attach = ["Seat"]

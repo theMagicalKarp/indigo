@@ -1,0 +1,5 @@
+# The flame switch (type 171), a brazier: FCSWITCH_IDLE (its pilot flame),
+# FCSWITCH_TRIPPED (it flares; actor_modes.h)
+anims = ["Idle", "Flare"]
+hit_radius = 400
+mesh = "FlameSwitch"

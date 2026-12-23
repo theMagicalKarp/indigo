@@ -1,0 +1,6 @@
+# The sentinel (type 285), a masked, cloaked caster: SENTINEL_IDLE, _WALK,
+# _ALERT, _TRACK, _CAST (wisps leave from frame 7), _POWER_GUARD, _KNOCKED, (7)
+# (actor_modes.h)
+anims = ["Idle", "Walk", "Alert", "Track", "Cast", "Power", "Knocked", "Relay"]
+hit_radius = 500
+mesh = "Sentinel"

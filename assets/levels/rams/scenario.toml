@@ -1,0 +1,8 @@
+what = "rams: a roaming ram trots off down the lane as the player comes; charged, it is knocked away and its gem collected. In the pen beside the lane, a war drum's beat traps the other ram, which is knocked away once the beat's slot clears"
+frames = 600
+script = [[40, "up", 260], [150, "square", 60]]  # run down the lane, charging the ram at its end
+
+[check]
+seen_modes = [["Ram", 1], ["Ram", 3], ["PenRam", 4]]  # RAM_WANDER, RAM_KNOCKED; RAM_TRAPPED
+gone = ["Ram", "PenRam"]
+gems = 5

@@ -1,0 +1,8 @@
+# The boulder thrower (types 100, 102), a shaggy horned brute: BTHROW_IDLE,
+# _ROUSE, _WATCH, _KNOCKED, _THROW (a boulder in its hands, attach point 0,
+# from frame 3, hurled at 0x10), _PATROL, _ANIM_LEAP and _ANIM_HURTLE
+# (actor_modes.h)
+anims = ["Idle", "Rouse", "Watch", "Knocked", "Throw", "Walk", "Leap", "Hurtle"]
+hit_radius = 450
+mesh = "BoulderThrower"
+attach = ["Hands"]

@@ -1,0 +1,9 @@
+what = "exit-gated prop: the exit whirlwind takes the player from the annex (level 11) to the gated hall (level 10); a level exited, collecting the gem its exit-gated prop `awaits` sinks the gate it `drives`, and they walk through"
+frames = 1000
+script = [[40, "up", 90], [750, "down", 130]]
+levels = ["gated_hall"]
+
+[check]
+level = 10
+gems = 1
+x_between = [57500, 60000]  # past the hall's gate (60160..60672)

@@ -44,6 +44,30 @@ run = "uv run indigo check"
 description = "Build every scenario's blank disc: assets only, for the native build"
 run = "uv run indigo disc --blank"
 
+[tasks.world-disc]
+description = "Build the world's blank disc: assets only, for the native build"
+run = "uv run indigo world build"
+
+[tasks.e2e]
+description = "Build the world disc and play all of it, as open-spyro's CI does (needs native)"
+run = "uv run indigo world test"
+
+[tasks.world]
+description = "Build the world disc (all 35 levels) and boot each headless (needs native)"
+run = "uv run indigo world check"
+
+[tasks.links]
+description = "Build the world disc and play the portals, ways back and flights between its levels (needs native)"
+run = "uv run indigo world links"
+
+[tasks.areas]
+description = "Play the scenarios of the scenes the world's levels include, in them (needs native)"
+run = "uv run indigo world areas"
+
+[tasks.tour]
+description = "Build the world disc and play the game through it, a world at a time (needs native)"
+run = "uv run indigo world tour"
+
 [tasks.play]
 description = "Play a level, rebuilt on every save: mise play <level>"
 run = "uv run indigo play {{arg(name='level', default='playground')}} --watch"

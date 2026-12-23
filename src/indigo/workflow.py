@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-from indigo import assets, config, run, scenario
+from indigo import areas, assets, config, gltf, run, scenario
 from indigo.binio import FormatError
 from indigo.scenarios import data
 
@@ -105,7 +105,7 @@ def spyro_config() -> Path:
     return path
 
 
-def _launch(cue: Path, level_id: int, args: list[str]) -> subprocess.Popen:
+def launch(cue: Path, level_id: int, args: list[str]) -> subprocess.Popen:
     cmd = [str(run.binary()), "--config", str(spyro_config()), "--disc", str(cue),
            "--set", f"debug.start.level={level_id}", "--set", "debug.start.direct=true",
            *args]  # fmt: skip
@@ -124,6 +124,34 @@ def _stamp(dirs: list[Path]) -> dict[Path, float]:
     return out
 
 
+def _watched(d: Path) -> list[Path]:
+    """The level's folder, its linked destinations', those of the scenes they include
+    as areas, its ending's and the shared textures."""
+    try:
+        linked = data.load(d).linked
+    except FormatError:
+        linked = []
+    try:
+        finale = data.ending_dir(d, data.read(d))
+    except FormatError:
+        finale = None
+    out = [d, *linked, *([finale] if finale else [])]
+    for level in (d, *linked):
+        try:
+            names = areas.scene_names(gltf.load(level / "level.gltf"))
+        except FormatError:  # half-written or broken: its next save rebuilds
+            names = []
+        out += [assets.level_dir(name) for name in names]
+    return list(dict.fromkeys([*out, assets.root() / "textures"]))
+
+
+def _restamp(seen: dict[Path, float], before: list[Path], now: list[Path]) -> dict[Path, float]:
+    """``seen`` for the directories watched ``now``: only those not watched
+    ``before`` are read, so a file saved during a build still counts as changed."""
+    kept = {f: t for f, t in seen.items() if any(f.is_relative_to(d) for d in now)}
+    return _stamp([d for d in now if d not in before]) | kept
+
+
 def play(level: str, watch: bool, args: list[str]) -> None:
     d = level_dir(level)
     if not (d / "level.gltf").is_file():
@@ -135,9 +163,9 @@ def play(level: str, watch: bool, args: list[str]) -> None:
     if not watch:
         if built is None:
             sys.exit(1)
-        sys.exit(_launch(*built, args).wait())
-    watched = [d, assets.root() / "textures"]
-    proc = _launch(*built, args) if built else None
+        sys.exit(launch(*built, args).wait())
+    watched = _watched(d)
+    proc = launch(*built, args) if built else None
     seen = _stamp(watched)
     print(f"indigo play: watching {d} (Ctrl-C to stop)", flush=True)
     try:
@@ -153,7 +181,9 @@ def play(level: str, watch: bool, args: list[str]) -> None:
                 proc.terminate()
                 proc.wait()
             built = _build(d, out)
-            proc = _launch(*built, args) if built else None
+            proc = launch(*built, args) if built else None
+            before, watched = watched, _watched(d)  # scenario.toml may have changed them
+            seen = _restamp(seen, before, watched)
     except KeyboardInterrupt:
         if proc and proc.poll() is None:
             proc.terminate()

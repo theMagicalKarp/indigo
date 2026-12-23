@@ -1,0 +1,8 @@
+what = "critters: two loot critters (host 64); the player walks up the field: one, carrying a gem on its back, flees round its home ahead, gem and all, and stops to watch from behind it; the other dashes off along its path by the side, walks on once clear and stops at its end"
+frames = 600
+script = [[40, "up", 200]]
+
+[check]
+# LCRITTER_FLEE, and back to _WATCH
+seen_modes = [["Homebody", 1], ["Homebody", 0], ["Runner", 1]]
+intact = [["Homebody", 600], ["Runner", 600], ["Loot", 600]]

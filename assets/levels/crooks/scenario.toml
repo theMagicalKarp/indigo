@@ -1,0 +1,9 @@
+what = "crooks: a shepherd (host 31, `post` 10) throws crooks toward the two guard captains it covers; one flamed away, it starts and watches, and the other goes on patrol; up the field another (4) sends its `partner`, a sentry captain, after the player, who is shouldered away (a health)"
+frames = 1100
+script = [[36, "circle", 20], [170, "up+square", 230], [520, "up", 110]]
+
+[check]
+# SHEPHERD_RECOVER, _WATCH; CAPTAIN_ROUSE, _ADVANCE, _BASH
+seen_modes = [["Cover", 7], ["Thrower", 6], ["Sentry", 2], ["Sentry", 1], ["Sentry", 7]]
+seen_anims = [["Cover", 5], ["Thrower", 5]]  # SHEPHERD_ANIM_THROW
+gone = ["GuardA"]

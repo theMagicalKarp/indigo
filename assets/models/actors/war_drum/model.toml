@@ -1,0 +1,6 @@
+# The war drum (type 461), a hide drum with a mallet on a post: WARDRUM_WAIT,
+# (1, unused), WARDRUM_BEAT (the mallet strikes on frame 6), WARDRUM_KNOCKED
+# (actor_modes.h)
+anims = ["", "", "Beat", "Knocked"]
+hit_radius = 550
+mesh = "WarDrum"

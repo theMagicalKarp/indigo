@@ -1,0 +1,7 @@
+# The alarm post guard (type 314), a straw scarecrow: APGUARD_ANIM_STAND,
+# _STEP, _HIT, _SHOVE, _FIDGET, _HAND_OFF, _HIDDEN, then the partner's own
+# STAND .. SHOVE (APGUARD_ANIM_PARTNER_SET + 0..3) (actor_modes.h)
+anims = ["Stand", "Step", "Hit", "Shove", "Fidget", "HandOff", "Hidden", "PartnerStand",
+         "PartnerStep", "PartnerHit", "PartnerShove"]
+hit_radius = 400
+mesh = "AlarmPostGuard"

@@ -1,0 +1,6 @@
+what = "cannons: a flamed cannon (host 41) smokes, sparks and fires: its shot arcs down the field and shatters a breakable rock, dropping its gem"
+frames = 600
+script = [[40, "up", 54], [100, "circle", 15]]
+
+[check]
+gone = ["Cannon", "Rock"]

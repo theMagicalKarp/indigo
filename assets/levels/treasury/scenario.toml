@@ -1,0 +1,9 @@
+what = "vault timer: short of all 14000 treasure, riding the vault's lift (its exit whirlwind, level 64) only leads back to the last hub (level 60)"
+frames = 1000
+script = [[40, "up", 90]]
+levels = ["nexus", "hub"]
+ending = "farewell"
+
+[check]
+seen_states = ["LIFT"]
+level = 60

@@ -1,0 +1,14 @@
+# The warlord (type 161), crowned, with a gold-topped staff: GNASTY_WAIT, _ANIM_RUN,
+# _THROW (a bomb off his staff on frame 9), _SWIPE, _LOOKOUT, (5, 6), _FLAMED, _DEFEATED
+# (actor_modes.h)
+anims = ["Wait", "Run", "Throw", "Swipe", "Lookout", "", "", "Flamed", "Defeated"]
+hit_radius = 600
+mesh = "Warlord"
+attach = ["Staff"]
+
+[hurt]  # his staff's sweep (the originals' a 3800 sphere round him)
+at = "Staff"
+radius = 1800
+anims = ["Swipe"]
+start = 5
+stop = 11

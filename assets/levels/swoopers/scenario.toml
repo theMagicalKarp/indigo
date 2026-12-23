@@ -1,0 +1,10 @@
+what = "swoopers: a swooper hovering ahead dives at the player, facing it, and hurts them; charged, it is knocked away and its gem collected"
+frames = 500
+script = [[40, "up", 20], [260, "square", 120]]  # step up facing it, then charge it
+
+[check]
+seen_modes = [["Swooper", 1], ["Swooper", 2], ["Swooper", 4]]  # SWOOP_DIVE, _RETURN, _KNOCKED
+health_at = [[175, 3], [225, 2]]
+intact = [["Swooper", 300]]
+gone = ["Swooper"]
+gems = 5

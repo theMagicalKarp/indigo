@@ -1,0 +1,8 @@
+# The charging guard (type 137), an armoured horn-beast: (0, idle),
+# CHARGER_CHARGE (its gallop, and its patrol walk), CHARGER_KNOCKED (plays
+# out, then it bursts), CHARGER_RAM (plays out; it slows from frame 4),
+# CHARGER_TURN_BACK (plays out, then the code turns it half round: end it
+# turned about) (actor_modes.h)
+anims = ["Idle", "Charge", "Knocked", "Ram", "TurnBack"]
+hit_radius = 480
+mesh = "ChargingGuard"

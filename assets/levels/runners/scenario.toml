@@ -1,0 +1,13 @@
+what = "runners: a two-path runner (host 22) guarding the lane swipes at the player with its club (a health); charged, it is knocked away and its gem collected; walking on, a guard lookout (type 229) beside the lane swipes them away, and an armed runner runs its route down to the lane; the lookout, the player coming within its `range`, calls an idle runner by the far wall (its `rouses`), which walks back to its post and guards"
+frames = 600
+# walk up into its swipe; charge it; walk on toward the armed one
+script = [[40, "up", 75], [200, "up+square", 50], [300, "up", 40]]
+
+[check]
+# TPRUNNER_SWIPE, _KNOCKED; the armed one's TPRUNNER_RUN; the lookout's GLOOK_SWIPE
+seen_modes = [["Guard", 8], ["Guard", 5], ["Runner", 20], ["Lookout", 6], ["Lookout", 10],
+              ["Idle", 10], ["Idle", 4]]  # GLOOK_ROUSE; TPRUNNER_WALK_BACK, _GUARD
+seen_states = ["HURT"]
+gone = ["Guard"]
+intact = [["Runner", 600], ["Lookout", 600], ["Idle", 600]]
+gems = 5

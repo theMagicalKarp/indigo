@@ -1,0 +1,17 @@
+# The lunger (type 335), a squat, fiery toad: per hit taken (7 apart) its idle,
+# walk home (LUNGER_GO_HOME), leap (LUNGER_AIM turns on its first frames;
+# airborne it loops frames 8..12, lands at 13 and heads home at 24),
+# knocked (plays out, then it bursts); unread: 3, 5 (its unreached burst), 6;
+# and LUNGER_RECOIL (13, re-aiming by frame 9) (actor_modes.h)
+anims = ["Idle", "Walk", "Leap", "", "Knocked", "", "", "Idle", "Walk", "Leap", "", "Knocked", "", "Recoil"]
+hit_radius = 450
+mesh = "Lunger"
+attach = ["Centre"]
+
+[hurt]  # its leap's frames 10..18 crush and pin the player under it, as the originals'
+at = "Centre"
+radius = 550
+anims = ["Leap"]
+event = "crush"
+start = 10
+stop = 19

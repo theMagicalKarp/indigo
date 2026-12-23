@@ -1,0 +1,12 @@
+what = "squires: a ring ward (host 13) circles its ring's centre; its squire, waiting on the ring, sets off as the ward comes by and runs the ring after it, back to its place; the player charges it there: it is knocked spinning into the air and bursts, its gem collected, and the ward, passing its place on the ring, leaves the ring and walks on along its path"
+frames = 1000
+# charge the squire back at its place, then back off out of the ward's way
+script = [[300, "up+square", 70], [372, "down", 90]]
+
+[check]
+# LFOLLOW_SET_OFF, _FOLLOW, _KNOCKED; the ward's WARD_TO_NODE, off its ring
+seen_modes = [["Squire", 5], ["Squire", 1], ["Squire", 3], ["Ward", 98]]
+gone = ["Squire"]
+intact = [["Ward", 1000]]
+gems = 5
+health = 3

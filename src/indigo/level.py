@@ -19,6 +19,7 @@ in that order, each zero-padded to the sector.
 from __future__ import annotations
 
 import struct
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from indigo import archive as archive_codec
@@ -162,6 +163,14 @@ def encode_streamed(m: StreamedModel) -> bytes:
     return model_codec.encode_model(m.model)
 
 
+AnyStreamed = model_codec.AnyModel | model_codec.PlayerAnimStream
+
+
+def encode_models(models: list[StreamedModel]) -> tuple[bytes, list[int]]:
+    """A chunk of ``models`` alone, and each one's offset in it."""
+    return _encode_data_ext(DataExt(models, list(range(len(models)))))
+
+
 def _encode_data_ext(ext: DataExt) -> tuple[bytes, list[int]]:
     expect(sorted(ext.file_order) == list(range(len(ext.models))), "data-ext: bad file_order")
     offsets = [0] * len(ext.models)
@@ -188,7 +197,15 @@ def encode(slot: LevelSlot) -> bytes:
         arc += bytes(slot.archive.chunk_bytes - len(arc))
     dragon = [pad_to(dragon_codec.encode(c), SECTOR) for c in slot.dragon_chunks]
 
-    chunks = [tim, bun, ext, arc, *dragon]
+    slots = [m.mesh_slot for m in slot.data_ext.models]
+    return with_header([tim, bun, ext, arc, *dragon], rel, slots)
+
+
+def with_header(
+    chunks: list[bytes], models: Sequence[int] = (), mesh_slots: Sequence[int] = ()
+) -> bytes:
+    """A slot of ``chunks`` (whole sectors) behind the sector that lists them,
+    with the offsets in the third of the ``models`` for ``mesh_slots``."""
     table = []
     off = SECTOR
     for c in chunks:
@@ -196,10 +213,9 @@ def encode(slot: LevelSlot) -> bytes:
         off += len(c)
     table += [0] * (2 * (4 + DRAGON_CHUNKS_MAX) - len(table))
     ext_off = table[4]
-    model_offsets = [ext_off + r for r in rel]
+    model_offsets = [ext_off + r for r in models]
     model_offsets += [0] * (MODELS_MAX - len(model_offsets))
-    slots = [m.mesh_slot for m in slot.data_ext.models]
-    slots += [0] * (MODELS_MAX - len(slots))
+    slots = [*mesh_slots, *[0] * (MODELS_MAX - len(mesh_slots))]
 
     header = pack_words(table + model_offsets) + struct.pack(f"<{MODELS_MAX}h", *slots)
     return pad_to(header, SECTOR) + b"".join(chunks)

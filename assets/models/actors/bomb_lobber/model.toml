@@ -1,0 +1,7 @@
+# The bomb lobber (type 52), a frilled lizard: BLOBBER_WATCH, BLOBBER_LOB (the
+# bomb, type 55, leaves attach point 0 on frame 6), BLOBBER_KNOCKED (plays out,
+# then it bursts) (actor_modes.h)
+anims = ["Watch", "Lob", "Knocked"]
+hit_radius = 360
+mesh = "BombLobber"
+attach = ["Hand"]

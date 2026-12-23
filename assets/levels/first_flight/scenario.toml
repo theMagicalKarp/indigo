@@ -1,0 +1,14 @@
+what = "first flight: a flight's (level 15) clock runs out and its results come up; the player tries again, lets it run out again and leaves for the hub (level 10): the flight visited, the hub's sequenced prop has sunk its gate, and they run on through"
+frames = 1570
+script = [
+  [410, "cross", 4],     # the results are up: try again
+  [820, "down", 4],      # not this time
+  [840, "cross", 4],
+  [1400, "down", 165],   # home, on through the gate
+]
+levels = ["sunk_gate"]
+end_z = 8550  # the hub's floor
+
+[check]
+level = 10
+x_between = [57500, 60000]  # past the hub's gate (60160..60672)

@@ -1,0 +1,8 @@
+what = "volley: a fence captain (host 53) fires three split shots at the player walking up to him (a health), then relocates to another point of his `path` and watches again, his guard asleep"
+frames = 450
+script = [[40, "up", 88]]
+
+[check]
+seen_modes = [["Captain", 3], ["Captain", 5], ["Guard", 0]]  # FCAPTAIN_VOLLEY, _RELOCATE; FGUARD_ASLEEP
+health_at = [[125, 3], [225, 2]]
+health = 2

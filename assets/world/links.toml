@@ -1,0 +1,124 @@
+# The ways between the world's levels, which `indigo world links` plays: scripts as
+# in a scenario.toml (start VSync, buttons, hold VSyncs), by the level a portal
+# leads to; `frames` VSyncs long (default 700).
+
+# From the hub's spawn through the level's portal. The hubs share a layout: portals
+# to the left, half left, ahead, half right and right. The player turns to face one,
+# waits for the camera to swing round behind them, and runs.
+[portals]
+11 = { script = [[40, "left", 18], [375, "up", 260]], frames = 1300 }
+12 = { script = [[40, "left", 18], [160, "up", 260]], frames = 1100 }
+13 = { script = [[40, "up", 240]], frames = 1000 }
+14 = { script = [[40, "right", 18], [160, "up", 260]], frames = 1100 }
+15 = { script = [[40, "right", 18], [375, "up", 260]], frames = 1300 }
+21 = { script = [[40, "left", 18], [375, "up", 260]], frames = 1300 }
+22 = { script = [[40, "left", 18], [160, "up", 260]], frames = 1100 }
+23 = { script = [[40, "up", 240]], frames = 1000 }
+24 = { script = [[40, "right", 18], [160, "up", 260]], frames = 1100 }
+25 = { script = [[40, "right", 18], [375, "up", 260]], frames = 1300 }
+31 = { script = [[40, "left", 18], [375, "up", 260]], frames = 1300 }
+32 = { script = [[40, "left", 18], [160, "up", 260]], frames = 1100 }
+33 = { script = [[40, "up", 240]], frames = 1000 }
+34 = { script = [[40, "right", 18], [160, "up", 260]], frames = 1100 }
+35 = { script = [[40, "right", 18], [375, "up", 260]], frames = 1300 }
+41 = { script = [[40, "left", 18], [375, "up", 260]], frames = 1300 }
+42 = { script = [[40, "left", 18], [160, "up", 260]], frames = 1100 }
+43 = { script = [[40, "up", 240]], frames = 1000 }
+44 = { script = [[40, "right", 18], [160, "up", 260]], frames = 1100 }
+45 = { script = [[40, "right", 18], [375, "up", 260]], frames = 1300 }
+51 = { script = [[40, "left", 18], [375, "up", 260]], frames = 1300 }
+52 = { script = [[40, "left", 18], [160, "up", 260]], frames = 1100 }
+53 = { script = [[40, "up", 240]], frames = 1000 }
+54 = { script = [[40, "right", 18], [160, "up", 260]], frames = 1100 }
+55 = { script = [[40, "right", 18], [375, "up", 260]], frames = 1300 }
+61 = { script = [[40, "left", 18], [375, "up", 260]], frames = 1300 }
+
+# Level 60's other paths are gated, so these start in the level that earns them, and
+# go by way of the hub.
+
+[portals.62]  # level 61 exited, and a wisp of the hub's freed
+start = 61
+script = [
+  [40, "left", 80],                    # out of 61 by its exit
+  [800, "down", 200],                  # across the hub into the wisp's statue
+  [1700, "left", 35], [2100, "up", 280],  # its cutscene over: round to the open gate
+]
+frames = 3100
+
+[portals.63]  # level 62 exited
+start = 62
+script = [[40, "left", 80], [850, "right", 17], [970, "up", 260]]
+frames = 1900
+
+[portals.64]  # level 64 visited: all else that opens it is the whole game's treasure
+start = 64
+script = [[40, "left", 80], [800, "up", 260]]
+frames = 1750
+
+# From the level's spawn, back to its portal in the hub.
+[returns]
+11 = { script = [[40, "left", 80]], frames = 1200 }
+12 = { script = [[40, "left", 80]], frames = 1200 }
+13 = { script = [[40, "left", 80]], frames = 1200 }
+14 = { script = [[40, "left", 80]], frames = 1200 }
+21 = { script = [[40, "left", 80]], frames = 1200 }
+22 = { script = [[40, "left", 80]], frames = 1200 }
+23 = { script = [[40, "left", 80]], frames = 1200 }
+24 = { script = [[340, "down+left", 60]], frames = 1500 }  # once its boss is introduced
+31 = { script = [[40, "left", 80]], frames = 1200 }
+32 = { script = [[40, "left", 80]], frames = 1200 }
+33 = { script = [[40, "left", 80]], frames = 1200 }
+34 = { script = [[340, "down+left", 60]], frames = 1500 }  # once its boss is introduced
+41 = { script = [[40, "left", 80]], frames = 1200 }
+42 = { script = [[40, "left", 80]], frames = 1200 }
+43 = { script = [[40, "left", 80]], frames = 1200 }
+44 = { script = [[40, "left", 80]], frames = 1200 }
+51 = { script = [[40, "left", 80]], frames = 1200 }
+52 = { script = [[40, "left", 80]], frames = 1200 }
+53 = { script = [[40, "left", 80]], frames = 1200 }
+54 = { script = [[40, "left", 80]], frames = 1200 }
+61 = { script = [[40, "left", 80]], frames = 1200 }
+62 = { script = [[40, "left", 80]], frames = 1200 }
+64 = { script = [[40, "left", 80]], frames = 1200 }
+
+[returns.15]  # the clock runs out, and its results offer another go or home
+script = [[1500, "down", 4], [1520, "cross", 4]]
+frames = 2300
+
+[returns.25]  # what it flies through adds to its clock
+script = [[1800, "down", 4], [1820, "cross", 4]]
+frames = 2700
+
+[returns.35]  # what it flies through adds to its clock
+script = [[1800, "down", 4], [1820, "cross", 4]]
+frames = 2700
+
+[returns.45]
+script = [[1500, "down", 4], [1520, "cross", 4]]
+frames = 2300
+
+[returns.55]
+script = [[1500, "down", 4], [1520, "cross", 4]]
+frames = 2300
+
+[returns.63]  # by the ending: the warlord's fall, its cutscene and the credits
+script = [
+  [40, "up", 14],
+  [70, "circle", 30],
+  [170, "up", 14],
+  [184, "up+cross", 14],
+  [198, "up", 234],
+  [432, "up+circle", 14],
+  [650, "up", 262],
+  [912, "up+circle", 14],
+]
+frames = 2600
+
+# From level 60's balloonist to each other hub: up to him, past "stay here" on his
+# roster to the hub, and away.
+[balloons]
+10 = { script = [[40, "down", 150], [380, "down", 4], [620, "cross", 4]], frames = 1900 }
+20 = { script = [[40, "down", 150], [380, "down", 4], [420, "down", 4], [620, "cross", 4]], frames = 1900 }
+30 = { script = [[40, "down", 150], [380, "down", 4], [420, "down", 4], [460, "down", 4], [620, "cross", 4]], frames = 1900 }
+40 = { script = [[40, "down", 150], [380, "down", 4], [420, "down", 4], [460, "down", 4], [500, "down", 4], [620, "cross", 4]], frames = 1900 }
+50 = { script = [[40, "down", 150], [380, "down", 4], [420, "down", 4], [460, "down", 4], [500, "down", 4], [540, "down", 4], [620, "cross", 4]], frames = 1900 }

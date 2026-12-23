@@ -1,0 +1,5 @@
+# The flame trigger (type 157), an iron lamp on a post: FLAMETRIG_ARMED,
+# FLAMETRIG_FIRED, FLAMETRIG_SPENT (actor_modes.h)
+anims = ["Unlit", "Light", "Lit"]
+hit_radius = 500
+mesh = "FlameTrigger"

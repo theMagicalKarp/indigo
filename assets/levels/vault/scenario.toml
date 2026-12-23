@@ -1,0 +1,7 @@
+what = "vault key: a loot critter (host 64) carries a vault key; the player flames it down, takes the spinning key, walks up to its lock, and the key flies in and sinks the gate they then walk through"
+frames = 1100
+script = [[40, "up", 70], [130, "circle", 12], [220, "up", 260], [700, "up", 260]]
+
+[check]
+gone = ["Critter", "Key"]
+x_between = ["Gate.max", "Beyond"]

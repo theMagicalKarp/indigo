@@ -1,0 +1,6 @@
+# The sentry (type 121), a hunched, helmeted tusker that lunges horn first:
+# SENTRY_WATCH, _CIRCLE (walking, and home), _KNOCKED, _LUNGE, _RECOVER, each
+# mode its animation (actor_modes.h). Its lunge's knock is its code's
+anims = ["Watch", "Circle", "Knocked", "Lunge", "Recover"]
+hit_radius = 500
+mesh = "Sentry"

@@ -1,0 +1,13 @@
+what = "beetles: a spinner (host 14) rears up as the player walks up; charged, it spins away and bursts, its gem collected; walking on into another, it shoves them back (a health) and gloats"
+frames = 600
+# walk up, charge the first; walk on into the second
+script = [[40, "up", 60], [130, "up+square", 30], [250, "up", 105]]
+
+[check]
+# REAR_REARED, _SHOVE, _KNOCKED
+seen_modes = [["Beetle", 4], ["Beetle", 7], ["Shover", 5]]
+seen_states = ["KNOCKBACK_2"]
+gone = ["Beetle"]
+intact = [["Shover", 600]]
+gems = 5
+health = 2

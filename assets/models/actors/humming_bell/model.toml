@@ -1,0 +1,5 @@
+# The humming bell (type 497), a bronze bell on a yoke: HBELL_INIT, _STRUCK
+# (it rings out, then bursts), _HUM and an unplayed fourth (actor_modes.h)
+anims = ["Rest", "Struck", "Hum", "Extra"]
+hit_radius = 660
+mesh = "HummingBell"

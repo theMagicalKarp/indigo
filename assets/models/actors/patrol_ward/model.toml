@@ -1,0 +1,7 @@
+# The patrol ward (type 23), a stout shield-bearer: WARD_IDLE, _ADVANCE (its
+# walk), _TURN, (3), WARD_KNOCKED, _DAZED, WARD_ANIM_DAZED_STIR (its code plays it
+# from frame 0x31 round to 0x2C: at least 0x32 frames), (7), WARD_ANIM_SHOVE,
+# WARD_BURN (actor_modes.h). Its shove's knock is its code's
+anims = ["Idle", "Walk", "Turn", "", "Knocked", "Dazed", "Stir", "", "Shove", "Burn"]
+hit_radius = 500
+mesh = "Ward"

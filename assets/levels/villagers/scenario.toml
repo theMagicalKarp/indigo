@@ -1,0 +1,7 @@
+what = "villagers: a chatting villager (host 30, `role` 0) turns to the player walking by and talks, raising the sign it `drives`; up the field another (`role` 1), facing its friend and talking by turns, cowers as the player comes near and runs off between its path's points"
+frames = 600
+script = [[40, "up", 175]]
+
+[check]
+seen_anims = [["Chatter", 4]]  # VILLAGER_ANIM_CHATTER
+seen_modes = [["Facer", 90], ["Facer", 91]]  # VILLAGER_PANIC, _RUN

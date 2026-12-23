@@ -1,0 +1,6 @@
+# The gatekeeper (types 101, 170), a big horned brute: GATEKEEPER_IDLE,
+# _ROUSE, _WATCH, _STALK, _SWIPE (its claws sweep up over frames 6..9),
+# _KNOCKED, _ANIM_WALK, _LEAP and _HURTLE (actor_modes.h)
+anims = ["Idle", "Rouse", "Watch", "Stalk", "Swipe", "Knocked", "Walk", "Leap", "Hurtle"]
+hit_radius = 550
+mesh = "Gatekeeper"

@@ -1,0 +1,12 @@
+what = "gunners: a burst gunner (host 62) fires a burst of shots at the player walking up, knocking them back (a health); charged, it is knocked away and bursts, its gem collected; a sweep gunner (type 147) up the field sweeps its fire across the lane; walking over a tile, the player arms a burst gunner far up the field (`trigger`), which walks its path down to the end and watches"
+frames = 600
+# walk up into its fire; charge it
+script = [[40, "up", 45], [300, "up+square", 80]]
+
+[check]
+# BURSTGUN_FIRE, _KNOCKED; the sweeper's SWEEPGUN_SWEEP
+seen_modes = [["Gunner", 3], ["Gunner", 4], ["Sweeper", 3], ["Far", 2]]  # the far one's _WALK
+intact = [["Sweeper", 600], ["Far", 600]]
+seen_states = ["KNOCKBACK_2"]
+gone = ["Gunner"]
+gems = 5

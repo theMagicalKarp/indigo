@@ -1,0 +1,9 @@
+what = "respawns: the player charges a hopping critter (host 12) away, its gem collected, and runs on down the field; once they are far from its spot, the respawner brings it back there"
+frames = 700
+# charge through the critter and run on down the field
+script = [[40, "up+square", 40], [80, "up", 360]]
+
+[check]
+gone_at = [["Hopper", 175]]
+intact = [["Hopper", 700]]
+gems = 5

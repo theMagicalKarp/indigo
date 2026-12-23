@@ -1,0 +1,5 @@
+# A splash (type 400): spawned where a struck cycling flight target lands, it
+# is gone once its animation ends
+anims = ["Splash"]
+hit_radius = 0
+mesh = "Splash"

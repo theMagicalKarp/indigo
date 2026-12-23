@@ -1,0 +1,13 @@
+what = "flight: a flight level (host 25): the player flies through two rings and a target, flames a chest and a brazier; each pays its time bonus onto the clock, and the brazier sinks the gate ahead, which it `drives`"
+frames = 900
+script = [
+  [495, "circle", 20],  # flame the chest on its pillar ahead
+  [640, "circle", 20],  # and the brazier: it lights
+]
+
+[check]
+tally = [2, 1, 1, 1]  # rings, target, chest, flame target (the HUD's classes)
+gone = ["Ring1", "Ring2", "Target", "Chest"]
+clock = [14, 18]  # 20 s, less the run, plus 11 s of bonuses (5 s left without them)
+state = "FLY"
+x_between = ["Gate.max", 999999]  # past the gate, which stops it unless sunk

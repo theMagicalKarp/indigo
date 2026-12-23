@@ -1,0 +1,10 @@
+what = "tossers: a gem tosser (host 23) spins a gem worth 10 overhead; charged through, it tosses the gem toward the player, and walking back they collect it; another up the field, holding nothing, looks on"
+frames = 500
+# walk up; charge through the tosser; walk back over the gem
+script = [[40, "up", 50], [120, "square", 70], [260, "down", 130]]
+
+[check]
+seen_modes = [["Tosser", 1]]  # OTHROW_HIT
+gone = ["Prize"]
+intact = [["Tosser", 500], ["Empty", 500]]
+gems = 10

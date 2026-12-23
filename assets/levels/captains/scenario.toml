@@ -1,0 +1,6 @@
+what = "captains: a fence captain (host 53) watches the player walk up the field; stepping onto each stone tile, they rouse the next sleeping fence guard (`captain` it, `trigger` the tile), which the captain wakes with a wisp"
+frames = 700
+script = [[40, "up", 90], [300, "up", 95]]
+
+[check]
+seen_modes = [["Captain", 1], ["GuardA", 1], ["GuardA", 3], ["GuardB", 1]]  # FCAPTAIN_SUMMON; FGUARD_WAKE, _ATTACK

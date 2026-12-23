@@ -1,0 +1,6 @@
+# The post grabber (type 50), a hulking shadow creature: PGRAB_WAIT, _GRAB
+# (it pulls the player in from frame 7 and throws them at 0x20), _CHASE,
+# _STAND_DOWN, _EMERGE and _KNOCKED (actor_modes.h)
+anims = ["Wait", "Grab", "Chase", "StandDown", "Emerge", "Knocked"]
+hit_radius = 500
+mesh = "PostGrabber"

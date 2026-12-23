@@ -1,0 +1,4 @@
+# A bolt guard's bolt (type 494), drawn at scale 0x48: an actor's scale is
+# inverse (0x20 its size), so it shows at 0x20 / 0x48 of the size modelled
+anims = [""]
+hit_radius = 0

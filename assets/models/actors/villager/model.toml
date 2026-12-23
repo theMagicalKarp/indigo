@@ -1,0 +1,6 @@
+# The villager (type 270), a hooded villager in a smock: VILLAGER_IDLE,
+# (1, 2), _KNOCKED, _ANIM_CHATTER, (5, 6), _ANIM_COWER, _ANIM_RUN and
+# _ANIM_REACT (actor_modes.h)
+anims = ["Idle", "", "", "Knocked", "Chatter", "", "", "Cower", "Run", "React"]
+hit_radius = 320
+mesh = "Villager"

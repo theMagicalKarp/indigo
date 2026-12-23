@@ -1,0 +1,5 @@
+# The charge-reactive prop (type 129), a springy toadstool: CREACT_IDLE,
+# CREACT_REACT (actor_modes.h)
+anims = ["", "React"]
+hit_radius = 500
+mesh = "ChargeProp"

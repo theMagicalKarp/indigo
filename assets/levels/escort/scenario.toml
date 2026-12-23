@@ -1,0 +1,9 @@
+what = "escort: a superflame giver (host 53, `circling` 1) goes round and round with a rock thrower walking after it (`link` and `partner`); the player crossing its tile, the thrower comes at them and the giver goes back to where it stood; charged, the thrower is knocked away, and the giver grants the player its superflame"
+frames = 900
+script = [[200, "up", 60], [330, "up+square", 75], [420, "up", 60]]
+
+[check]
+# SFGIVER_CIRCLE, _RETURN, _GRANT; ROCKTHROW_ESCORT, _WALK, _KNOCKED
+seen_modes = [["Giver", 4], ["Giver", 2], ["Giver", 1], ["Guard", 4], ["Guard", 1], ["Guard", 3]]
+gone = ["Guard"]
+superflame = true

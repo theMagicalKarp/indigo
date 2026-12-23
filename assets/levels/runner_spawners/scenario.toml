@@ -1,0 +1,10 @@
+what = "runner spawners: a runner spawner (host 32) sends a waypoint runner down its path into the player (a health); charged, it is knocked away and its gem collected; another up the field sends its runners at a bolt caster, nudging it"
+frames = 500
+script = [[150, "up+square", 60]]
+
+[check]
+# RSPAWNER_RELEASE, _KNOCKED; the caster's BCASTER_FLINCH
+seen_modes = [["Spawner", 3], ["Mark", 5], ["Keeper", 3]]
+gone = ["Spawner"]
+health = 2
+gems = 5

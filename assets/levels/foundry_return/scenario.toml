@@ -1,0 +1,16 @@
+what = "The automaton (host 44) back from a checkpoint: beaten as in the foundry, his gem collected and a checkpoint touched, the player dies in deadly water; back at the checkpoint they find him and his pods gone and his gates open, and run back through"
+frames = 1400
+script = [
+  [290, "up", 20], [310, "up+square", 260],  # the fight
+  [640, "left", 24],  # over his gem
+  [690, "up", 240],  # through the checkpoint and into the water
+  [1150, "down", 110],  # back up the hall, through the gate his end opened
+]
+
+[check]
+seen_modes = [["Automaton", 20], ["Checkpoint", 2]]  # METALHEAD_DYING, CHECKPT_FLASH
+seen_states = ["HAZARD"]
+seen_gamestates = ["RESPAWN"]
+lives = 3
+gone = ["Automaton", "PodA", "PodB", "PodC", "PodD"]
+x_between = [98300, 100400]  # 32 to 34 m along: this side of the end gate (37 m)

@@ -1,0 +1,7 @@
+what = "lookouts: a villager (host 31, `role` 2) starts to talk, raising its sign, as the player comes near, and wakes its `partner`, a guard captain on its ledge (`post` 5), who stalks up to the player, shoulders them away (a health) and walks home"
+frames = 700
+script = [[60, "up", 90]]
+
+[check]
+seen_modes = [["Dozer", 11], ["Dozer", 7], ["Dozer", 100]]  # CAPTAIN_STALK, _BASH, _GO_HOME
+health_at = [[250, 3], [500, 2]]

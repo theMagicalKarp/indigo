@@ -52,3 +52,18 @@ def test_world_cluts_fade_down_their_band_and_model_cluts_share_one() -> None:
     m0, m1 = (p.clut for p in packed.big)
     assert m0 & 0x3F == m1 & 0x3F and abs((m0 >> 6) - (m1 >> 6)) == 1
     assert colour(m0, 0) == colour(m1, 0) == geom_textures.rgb15((0, 248, 0))
+
+
+def test_a_clear_images_black_is_transparent() -> None:
+    from dataclasses import replace
+
+    dot = geom_textures.checker((255, 255, 255), (0, 0, 0))
+    for img, black in ((dot, geom_textures.rgb15((0, 0, 0))), (replace(dot, clear=True), 0)):
+        rec = geom_textures.pack([img]).textures[0].lod[0]
+        cx, cy = (rec.clut & 0x3F) * 16, rec.clut >> 6
+        page1 = geom_textures.pack([img]).pages[1]
+        clut = [
+            int.from_bytes(page1[2 * ((cy - 256) * 512 + cx - 512 + k) :][:2], "little")
+            for k in (0, 1)
+        ]
+        assert black in clut  # 0x0000: the GPU's see-through texel

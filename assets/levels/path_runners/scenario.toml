@@ -1,0 +1,9 @@
+what = "path runners: a path runner (host 43) watches until the player crosses its `trigger` tile, then runs its path, prodding the boulder thrower it passes awake, and on home, where it circles, creeps back and taunts; the player coming up and flaming, it dodges, but is struck and bursts"
+frames = 700
+script = [[40, "up", 40], [330, "up", 150], [500, "up", 60], [560, "circle", 20], [600, "up+circle", 90]]
+
+[check]
+# RUNNER_LURK, _RUN, _CREEP, _TAUNT, _DODGE, _KNOCKED; the prodded thrower's BTHROW_WATCH
+seen_modes = [["Runner", 20], ["Runner", 0], ["Runner", 6], ["Runner", 7], ["Runner", 5], ["Runner", 2], ["Thrower", 2]]
+seen_anims = [["Runner", 3]]
+gone = ["Runner"]

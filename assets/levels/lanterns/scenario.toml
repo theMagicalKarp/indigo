@@ -1,0 +1,9 @@
+what = "lanterns: a steady lantern (host 51) flamed lights with a burst of flame, stays lit and sinks the gate it `drives` behind the player, who runs back through; another lights and goes out by turns, the lift it `drives` rising and sinking with it"
+frames = 700
+script = [[40, "up", 56], [100, "circle", 15], [330, "down", 200]]
+
+[check]
+# LANTERN_STRUCK, _HOLD_LIT; the other's LANTERN_SNUFF / _LIGHT
+seen_modes = [["Lantern", 3], ["Lantern", 4], ["Blinker", 2], ["Blinker", 1]]
+intact = [["Lantern", 700], ["Blinker", 700]]
+x_between = ["Ground.min", "Gate.min"]

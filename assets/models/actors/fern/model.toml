@@ -1,0 +1,7 @@
+# Animated scenery (types 336, 342), a fern: SCENERY_ANIM_IDLE (its sway,
+# played at a random speed), _HIT (flamed, it curls up), _AFTER_HIT (curled)
+# (actor_modes.h). Its sphere only reports touches, as the originals'
+anims = ["Sway", "Hit", "Curled"]
+hit_radius = 600
+solid = false
+mesh = "Fern"

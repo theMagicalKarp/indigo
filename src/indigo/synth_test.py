@@ -255,6 +255,7 @@ def sample_archive() -> archive.Archive:
         archive.Step(2, 0, 0, delay=1, blend=8, key_a=0, key_b=1, pad=9),
     ]
     tri = ((16, 32, 48), (32, 0, 64), (0, 48, 80))
+    sunk = ((16, 32, 80), (32, 0, 48), (0, 48, 64))  # a morph key's corner 0 need not be lowest
     anims: dict[str, list[archive.WorldAnim]] = {
         "texture_frames": [archive.TextureFrames(head, 12, [archive.Step(4, 1, 0, 200)])],
         "uv_cycles": [archive.UvCycle(head, 3, 0x40, steps4), archive.UvCycle(head, 4, 0)],
@@ -262,7 +263,7 @@ def sample_archive() -> archive.Archive:
         "lod_colors": [
             archive.MeshKeyframes(head, 9, steps8, [[(1, 2, 3, 0), (4, 5, 6, 0xFF)]] * 2)
         ],
-        "collision_morphs": [archive.CollisionMorph(head, 40, steps8, [[(tri, 0)], [(tri, 1)]])],
+        "collision_morphs": [archive.CollisionMorph(head, 40, steps8, [[(tri, 0)], [(sunk, 0)]])],
     }
     actors = [
         archive.Actor(0x55, (1000, -2000, 3000), 0, flags=1, ground_code=-1, floor_offset=-4),

@@ -1,0 +1,8 @@
+what = "gunner posts: a burst gunner (host 62) starting with the player within its `restart` mesh walks to its post at once; a lob gunner waits until the player crosses its `trigger`, a tile, then walks its second route and lobs bombs at the points of its first, the player being beyond its `range`"
+frames = 560
+script = [[150, "up", 50]]
+
+[check]
+# LOBGUN_WALK, _LOB; BURSTGUN_WALK
+seen_modes = [["Lobber", 2], ["Lobber", 5], ["Burster", 2]]
+health_at = [[550, 3]]

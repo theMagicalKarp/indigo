@@ -150,6 +150,12 @@ def _ground(mat) -> object:
     return _plain(g)
 
 
+def _has_image(mat) -> bool:
+    """Whether ``mat``'s nodes sample an image (the exporter's base-colour texture)."""
+    nodes = mat.node_tree.nodes if mat.node_tree else []
+    return any(n.type == "TEX_IMAGE" and n.image is not None for n in nodes)
+
+
 def check_scene(scene) -> list[str]:
     """What the importer would reject, or silently ignore, in ``scene``."""
     sc = SCHEMA["scopes"]
@@ -183,6 +189,15 @@ def check_scene(scene) -> list[str]:
             if unknown:
                 out.append(f"{what}: unknown actor properties {unknown}")
             _check_props(what, ob, sc["actor"] + SCHEMA["fields"], out)
+        if role == "portal" and "level" not in ob:
+            out.append(f"{what}: a portal needs a level (the level id it leads to)")
+        if role == "sky" and ob.type != "MESH":
+            out.append(f"{what}: a sky must be a mesh (its vertices' directions from the origin)")
+        if role == "sky" and ob.type == "MESH":
+            for slot in ob.material_slots:
+                if slot.material is not None and _has_image(slot.material):
+                    out.append(f"{what}: material {slot.material.name!r} has an image "
+                               "texture; a sky draws its vertex colours only")  # fmt: skip
         if ob.type == "MESH":
             for slot in ob.material_slots:
                 if slot.material is not None and _ground(slot.material) is not None:

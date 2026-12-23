@@ -1,0 +1,8 @@
+# The superflame giver (types 227, 142, 241), a little winged fairy with a
+# star-tipped wand: SFGIVER_ANIM_IDLE, SFGIVER_ANIM_CAST (motes from frame 6,
+# the grant on frame 7, or 14 for the ALT giver), SFGIVER_ANIM_CIRCLE
+# (actor_modes.h); attach point 0, the wand's star, twinkles
+anims = ["Idle", "Cast", "Circle"]
+hit_radius = 120
+mesh = "SuperflameGiver"
+attach = ["WandTip"]

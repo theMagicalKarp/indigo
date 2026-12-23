@@ -11,6 +11,7 @@ from indigo.geom import uvbake
 from indigo.textures import UvPair, WorldTexture
 
 RED, GREEN, BLUE, WHITE = (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255)
+Z = 0x1000  # floor height: above level 10's death plane
 
 
 def _quadrants() -> uvbake.Source:
@@ -161,11 +162,11 @@ def test_world_texture_limit_is_an_error() -> None:
     src = lvl.source(_quadrants())
     for k in range(260):  # unrelated triangles, each its own layout: over 128 even paired
         x, y = 0x400 * (k % 16), 0x400 * (k // 16)
-        tri = ((x, y, 0), (x, y + 0x100, 0), (x + 0x100, y, 0))
+        tri = ((x, y, Z), (x, y + 0x100, Z), (x + 0x100, y, Z))
         uvs = ((k / 997, 0.0), (k / 997, 0.5), (k / 997 + 0.5, 0.0))
         lvl.add_uv_face(geom_chunks.Face(tri, [(128, 128, 128)] * 3), src, uvs)
         lvl.add_collision_tri(tri)
-    lvl.spawn_on(0x100, 0x100, 0)
+    lvl.spawn_on(0x100, 0x100, Z)
     with pytest.raises(FormatError, match=r"world textures, at most 128 .*UV-baked"):
         lvl.build()
 
@@ -173,7 +174,7 @@ def test_world_texture_limit_is_an_error() -> None:
 def test_a_records_two_halves_draw_as_one_quad() -> None:
     lvl = Level()
     src = lvl.source(_quadrants())
-    a, b, c, d = (0x1000, 0x1000, 0), (0x1400, 0x1000, 0), (0x1400, 0x1400, 0), (0x1000, 0x1400, 0)
+    a, b, c, d = (0x1000, 0x1000, Z), (0x1400, 0x1000, Z), (0x1400, 0x1400, Z), (0x1000, 0x1400, Z)
     uv = {a: (0.0, 0.0), b: (1.0, 0.0), c: (1.0, 1.0), d: (0.0, 1.0)}
     for tri in ((a, b, c), (a, c, d)):
         order = (tri[0], tri[2], tri[1])
@@ -181,11 +182,11 @@ def test_a_records_two_halves_draw_as_one_quad() -> None:
         lvl.add_uv_face(geom_chunks.Face(order, [(128, 128, 128)] * 3), src, uvs)
         lvl.add_collision_tri(tri)
     # a lone triangle stays one
-    tri = ((0x2000, 0x1000, 0), (0x2000, 0x1100, 0), (0x2100, 0x1000, 0))
+    tri = ((0x2000, 0x1000, Z), (0x2000, 0x1100, Z), (0x2100, 0x1000, Z))
     lvl.add_uv_face(
         geom_chunks.Face(tri, [(128, 128, 128)] * 3), src, ((0.0, 0.0), (0.0, 0.3), (0.2, 0.0))
     )
     lvl.add_collision_tri(tri)
-    lvl.spawn_on(0x1200, 0x1200, 0)
+    lvl.spawn_on(0x1200, 0x1200, Z)
     chunks = lvl.build().slot.bundle.chunks
     assert sorted(len(f.verts) for ch in chunks for f in ch.detail.faces) == [3, 4]

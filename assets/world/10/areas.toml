@@ -1,0 +1,6 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[hub]  # its portal is shut here: the level's own leads to 11
+what = "run into the shut portal: it holds"
+check = { level = 10, x_between = ["Ground.min", "Ground.max"] }

@@ -1,0 +1,14 @@
+what = "tethered: the player charges a chest at the start, its gem collected; a tethered guard (host 33) bound to it (`owner`) up the field stirs, freed, and its keeper (type 284, `command` 4) bids it swat him: it turns and swats the keeper away; walking on, another crouched on the lane rises and slams down at them, crushing and pinning them (a health)"
+frames = 400
+# charge the chest; walk up into the slam
+script = [[40, "up+square", 40], [200, "up", 70]]
+
+[check]
+# TGUARD_GUARD (risen), _STRIKE; the bound one's TGUARD_BOUND, then idle
+seen_modes = [["Brute", 2], ["Brute", 3], ["Bound", 7], ["Bound", 9], ["Bound", 0], ["Keeper", 2],
+              ["Keeper", 7]]  # TGUARD_SIGNAL; KEEPER_COMMAND, _STRUCK
+seen_states = ["HURT_PINNED"]
+health_at = [[250, 3], [325, 2]]
+gone = ["Chest", "Keeper"]
+intact = [["Brute", 400], ["Bound", 400]]
+gems = 5

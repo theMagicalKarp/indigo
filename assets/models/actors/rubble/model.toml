@@ -1,0 +1,3 @@
+# A burst wall's rubble (type 133): BWALL_ANIM_PLAIN, BWALL_ANIM_ARMORED
+anims = ["", ""]
+hit_radius = 0

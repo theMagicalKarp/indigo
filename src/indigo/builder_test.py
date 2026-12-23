@@ -7,6 +7,7 @@ import pytest
 from indigo import archive, game, level, model, pete
 from indigo.binio import FormatError
 from indigo.builder import (
+    FLIGHT_DROP,
     IDENTITY,
     PICKUP_STATE,
     PLAYER_RADIUS,
@@ -18,6 +19,7 @@ from indigo.builder import (
     translate,
 )
 from indigo.geom import chunks as geom_chunks
+from indigo.geom import sky as geom_sky
 from indigo.geom import textures as geom_textures
 from indigo.geom.collision import CELL
 from indigo.geom.textures import checker
@@ -113,7 +115,10 @@ def test_portal_vis_zones_and_sky_dome_decode() -> None:
     lvl.spawn_on(5 * CELL, 5 * CELL, 0x1000)
     slot = level.decode(level.encode(lvl.build().slot))
     b = slot.bundle
-    assert len(b.sky.chunks) == 8 and all(len(c.faces) == 16 for c in b.sky.chunks)
+    assert sum(len(c.faces) for c in b.sky.chunks) == 8 * geom_sky.SUBDIV**2
+    assert (
+        b.vis_zones is not None and b.vis_zones.sky_zones == [bytes(range(len(b.sky.chunks)))] * 2
+    )  # all, from each zone
     (portal,) = b.portals
     assert portal.level_id == 11 and portal.sky.chunks  # the transition needs sky chunks
     guide = slot.archive.actors[portal.actor]
@@ -247,3 +252,43 @@ def test_too_many_lossless_chunks_fall_back_to_simplified_ones() -> None:
     chunks, _, _ = Level().split_chunks(faces, [(0, -1)] * len(faces))
     assert len(chunks) <= geom_chunks.MAX_CHUNKS
     assert sum(len(c.detail.faces) for c in chunks) == len(faces)
+
+
+def test_a_held_segment_loops_until_branched() -> None:
+    from indigo.builder import motion_steps
+
+    steps = motion_steps([(0, 0, 1), (0, 1, 4), (1, 1, 1), (1, 0, 4)], frozenset({0}),
+                         frozenset({2}))  # fmt: skip
+    hold = next(k for k, s in enumerate(steps) if s.key_a == s.key_b == 1)
+    assert (steps[hold].next, steps[hold].alt) == (hold, hold + 1)
+    assert steps[0].ctl == 2 and steps[-1].next == steps[-1].alt == 0
+
+
+def test_activation_groups_become_the_pickup_lists() -> None:
+    def level_with(*groups: int) -> Level:
+        lvl = Level()
+        tile = lvl.texture(checker((200, 0, 0), (0, 0, 200)))
+        lvl.floor(4 * CELL, 4 * CELL, 6 * CELL, 6 * CELL, 0x1000, tile)
+        lvl.spawn_on(5 * CELL, 5 * CELL, 0x1000)
+        for g in groups:
+            lvl.actor(1234, (1, 2, 3), bytes(4), group=g)
+        return lvl
+
+    arc = level.decode(level.encode(level_with(1, 0xFF, 0, 1).build().slot)).archive
+    assert arc.pickup_lists == [[2], [0, 3]] and arc.pickup_table == [0, 1]
+    with pytest.raises(FormatError, match=r"activation groups \[0, 2\]: number them 0..1"):
+        level_with(0, 2).build()
+    with pytest.raises(FormatError, match="group 32; 0..31 or 255"):
+        level_with(0x20).build()
+
+
+def test_a_flying_start_is_above_the_death_plane() -> None:
+    """Measured where the player starts, FLIGHT_DROP below the spawn point."""
+    plane = game.death_plane(15)
+    lvl = Level(level_id=15)
+    lvl.spawn_flying(0, 0, plane)
+    assert lvl.spawn.pos[2] == plane + FLIGHT_DROP
+    lvl._check_spawn()
+    lvl.spawn_flying(0, 0, plane - 1)
+    with pytest.raises(FormatError, match="the flying start is at z"):
+        lvl._check_spawn()

@@ -1,0 +1,18 @@
+what = "round trip: the balloonist (host 60) flies the player to level 10, which the disc lacks: a way station stands in, whose own balloonist flies them back"
+frames = 3200
+script = [
+  [40, "up", 70],          # walk up to the balloonist: he talks, then shows his roster
+  [300, "down", 4],        # past "stay here" to level 10
+  [400, "cross", 4],
+  [1450, "up+right", 150], # set down: over to the way station's balloonist
+  [1700, "cross", 4],      # his two pages, then his roster
+  [1800, "cross", 4],
+  [1900, "up", 4],         # round to its last entry, level 60
+  [1980, "cross", 4],
+]
+
+[check]
+seen_gamestates = ["ACTOR_CUTSCENE"]
+seen_levels = [10]
+level = 60
+x_between = [86400, 86500]  # set down where a flight to level 60 lands

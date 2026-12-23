@@ -1,0 +1,6 @@
+# The floating barrel (type 202), lying on its side, centred on its origin:
+# FLOATBARREL_FLOAT (bobbing where it floats), FLOATBARREL_FUSE (flamed: shakes
+# and swells until it bursts) (actor_modes.h)
+anims = ["Float", "Fuse"]
+hit_radius = 512
+mesh = "FloatingBarrel"

@@ -1,0 +1,13 @@
+what = "horns: charging rams (host 54): an awake ram rears and charges at the player walking up facing it, and its butt knocks them back (a health); flamed, it is knocked away and its gem collected; charged, a big ram is knocked away too, and its gem collected, while a grazing ram off the path grazes on"
+frames = 800
+# walk up facing the awake ram; once butted, chase and flame it; run up to the big
+# ram and charge it
+script = [[40, "up", 85], [330, "up+circle", 40], [420, "up", 150], [660, "up+square", 30]]
+
+[check]
+# CRAM_CHARGE, CRAM_BUTT_WATCH, CRAM_KNOCKED
+seen_modes = [["Watcher", 5], ["Watcher", 3], ["Watcher", 4], ["Big", 4], ["Grazer", 0]]
+health_at = [[275, 3], [300, 2]]
+intact = [["Grazer", 800]]
+gone = ["Watcher", "Big"]
+gems = 15

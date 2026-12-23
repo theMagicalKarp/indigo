@@ -1,0 +1,4 @@
+# The level exit (type 9): a funnel of air, its base 0.5 m below the floor
+# (the exit sits that far below its empty)
+anims = ["Spin"]
+hit_radius = 0

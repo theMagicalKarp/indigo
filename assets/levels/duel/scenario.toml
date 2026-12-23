@@ -1,0 +1,8 @@
+what = "duel: two soldiers (host 20, `role` 3) fire their fireball cannons (type 225) at each other in turn; the player walks in between and both turn gunners: a fireball strikes the player (a health)"
+frames = 850
+script = [[300, "up", 130]]
+
+[check]
+seen_modes = [["SoldierL", 9], ["SoldierR", 9], ["SoldierL", 8], ["SoldierR", 8]]  # SOLDIER_DUEL, _GUNNER
+seen_anims = [["CannonL", 3], ["CannonR", 3]]  # FBCANNON_ANIM_FIRE
+health = 2

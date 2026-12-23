@@ -1,0 +1,4 @@
+# The flight target (type 353): the player flies through it and it
+# bursts into 13 shards (actors/target_shard)
+anims = [""]
+hit_radius = 0

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from indigo import run
 from indigo.builder import Level
+from indigo.ending import Ending
 
 # Extra pass conditions: the finished run -> problems (empty = pass).
 Check = Callable[[run.RunResult], list[str]]
@@ -34,7 +35,9 @@ class Scenario:
     # more levels the disc carries (each with its host overlay), e.g. a portal's
     # destination; the run boots into ``build``'s level
     more_levels: list[Callable[[], Level]] = field(default_factory=list)
+    ending: Callable[[], Ending] | None = None  # what the warlord or the vault ends on
     source: Path | None = None  # an asset-backed scenario's directory
+    linked: list[Path] = field(default_factory=list)  # its ``more_levels``' directories
 
     def end_height(self, spawn_z: int) -> int:
         if self.end_z is None:

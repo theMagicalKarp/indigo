@@ -1,0 +1,11 @@
+what = "lamps: a flamed lamp (flame trigger) sinks the gate behind the player, who runs back through it and charges a toadstool (charge-reactive prop)"
+frames = 500
+script = [
+  [40, "circle", 30],        # flame the lamp: it lights, and the gate sinks
+  [140, "down", 100],        # turn and run back through where the gate stood
+  [250, "down+square", 40],  # charge the toadstool: it springs
+]
+
+[check]
+seen_modes = [["Lamp", 2], ["Toadstool", 1]]  # FLAMETRIG_SPENT, CREACT_REACT
+x_between = ["Ground.min", "Gate.min"]

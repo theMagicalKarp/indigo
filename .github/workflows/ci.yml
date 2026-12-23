@@ -18,8 +18,9 @@ jobs:
       - run: mise run check
 
   disc:
-    # Blank discs: indigo's assets only, no EXE or overlays, so nothing
-    # copyrighted is built or uploaded. open-spyro's native build plays them.
+    # The world's blank disc: indigo's assets only, no EXE or overlays, so nothing
+    # copyrighted is built or uploaded. open-spyro's native build plays it, and its
+    # CI plays a pinned tag of this repository through it (`indigo world test`).
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,12 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.5.0
+      # every scenario's disc still builds (not uploaded)
       - run: mise run blank
+      - run: mise run world-disc
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: indigo-discs
+          name: indigo-world
           path: |
-            build/disc/*/synthetic.cue
-            build/disc/*/synthetic.bin
-            build/disc/*/scenario.json
+            build/world/synthetic.cue
+            build/world/synthetic.bin
+            build/world/scenario.json
           if-no-files-found: error

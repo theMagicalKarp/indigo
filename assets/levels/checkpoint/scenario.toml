@@ -1,0 +1,13 @@
+what = "checkpoint: past a gem the player touches a checkpoint, runs on into deadly water and comes back to life standing at the checkpoint, the gem still collected"
+frames = 450
+script = [
+  [40, "up", 160],  # over the gem, through the checkpoint (it flashes) and into the water
+]
+
+[check]
+seen_modes = [["Checkpoint", 2]]  # CHECKPT_FLASH
+seen_states = ["HAZARD"]  # the water claims the player
+seen_gamestates = ["RESPAWN"]
+lives = 3
+gems = 5
+x_between = [69600, 70700]  # the checkpoint (4.5 m along: 70144)

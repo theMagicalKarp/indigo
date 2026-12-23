@@ -1,0 +1,5 @@
+# The seed pod (type 329), a closed flower bud on a short stem: SEEDPOD_CLOSED,
+# SEEDPOD_OPEN (actor_modes.h), one pose each
+anims = ["Closed", "Open"]
+hit_radius = 400
+mesh = "SeedPod"

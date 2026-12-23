@@ -1,0 +1,8 @@
+what = "captives: a sorcerer (host 31) walks its path round and round, casting wisps at the villager it holds (its `captive`), who starts at the cast; on its way it rests, raising the post it `drives`; the player coming near, it lets go, the villager's floor marker comes over it and it chats, and the sorcerer stands and watches"
+frames = 1160
+# let it go round once, then walk up
+script = [[800, "up", 90]]
+
+[check]
+# SORCERER_ANIM_REST, _CAST; VILLAGER_ANIM_REACT; freed, SORCERER_IDLE standing
+seen_anims = [["Captor", 7], ["Captor", 4], ["Captive", 9]]

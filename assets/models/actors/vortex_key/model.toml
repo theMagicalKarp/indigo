@@ -1,0 +1,4 @@
+# The vault key (type 181): spins once its guardian is beaten, then flies into its lock.
+anims = ["Idle"]
+hit_radius = 0
+mesh = "VortexKey"

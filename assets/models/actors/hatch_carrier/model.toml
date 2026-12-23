@@ -1,0 +1,7 @@
+# The hatch carrier (type 200), a goblin: HCARRIER_WAIT, _LIFT (takes its
+# hatch's occupant on frame 4), _THROW (lets go on frame 6) and _KNOCKED
+# (actor_modes.h). It holds the occupant between attach points 0 and 1
+anims = ["Wait", "Lift", "Throw", "Knocked"]
+hit_radius = 300
+mesh = "HatchCarrier"
+attach = ["HandL", "HandR"]

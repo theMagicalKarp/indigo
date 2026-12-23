@@ -1,0 +1,11 @@
+what = "sentinels: a sentinel (host 33, `reach` 0x1800) starts at the player walking up and casts homing wisps that strike them (a health); walking up again, the player flames it and it is knocked away; another walks its path up the field, casting"
+frames = 480
+# walk up into its wisps; walk on and flame it
+script = [[40, "up", 40], [300, "up", 85], [390, "circle", 25]]
+
+[check]
+# SENTINEL_CAST, _KNOCKED; the walker's SENTINEL_WALK
+seen_modes = [["Caster", 4], ["Caster", 6], ["Walker", 1]]
+health_at = [[200, 3], [275, 2]]
+gone = ["Caster"]
+intact = [["Walker", 480]]

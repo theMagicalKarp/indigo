@@ -1,0 +1,4 @@
+# A pine: a static prop (types 499, 503, 504), swaying.
+anims = ["Idle"]
+hit_radius = 300
+mesh = "Pine"

@@ -1,0 +1,12 @@
+what = "boars: a path charger (host 12) paces its lane; turning at its far end with the player ahead, it charges down the lane and butts them flying back along it; walking away up the lane, it is flamed from behind and keels over and bursts, its gem collected"
+frames = 1050
+# step onto the lane and wait; once butted, chase it and flame it from behind
+script = [[40, "up", 30], [800, "up", 70], [870, "circle", 20], [900, "up", 60]]
+
+[check]
+# PCHARGER_CHARGE, _KNOCKED
+seen_modes = [["Boar", 2], ["Boar", 1]]
+seen_states = ["FALL"]
+gone = ["Boar"]
+gems = 5
+health = 3
