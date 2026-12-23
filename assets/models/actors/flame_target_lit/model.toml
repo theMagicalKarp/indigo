@@ -1,0 +1,3 @@
+# A flamed flame flight target (type 399): its brazier burns
+anims = [""]
+hit_radius = 360

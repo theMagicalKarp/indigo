@@ -1,0 +1,7 @@
+what = "catapults: a flamed catapult (host 22) swings and flings the gem it holds over the player to where the gem was placed, behind them, and they run back and collect it"
+frames = 500
+# walk up and flame it; turn back for the gem
+script = [[40, "up", 52], [110, "circle", 15], [250, "down", 50]]
+
+[check]
+gems = 10

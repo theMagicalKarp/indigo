@@ -1,0 +1,5 @@
+# A bell on its stand (types 206, 239, 242): BELL_ANIM_REST, _WOBBLE, _SWING,
+# _RING (held while it rings), _SETTLE (actor_modes.h)
+anims = ["Rest", "Wobble", "Swing", "Ring", "Settle"]
+hit_radius = 520
+mesh = "Bell"

@@ -1,0 +1,5 @@
+# The catapult (type 218): its one animation is its swing, frame k shown for
+# CatapultState.angle >> 5 (0 cocked .. 9 flung)
+anims = ["Swing"]
+hit_radius = 520
+mesh = "Catapult"

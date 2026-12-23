@@ -1,0 +1,4 @@
+# A pennant streaming from a pole: a static prop (types 243, 348).
+anims = ["Idle"]
+hit_radius = 0
+mesh = "Pennant"

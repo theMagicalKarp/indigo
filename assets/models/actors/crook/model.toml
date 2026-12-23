@@ -1,0 +1,4 @@
+# The crook a shepherd throws (type 315), spinning
+anims = ["Spin"]
+hit_radius = 0
+mesh = "Crook"

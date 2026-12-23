@@ -1,0 +1,5 @@
+# The loot thief (type 177), a winged sneak with a sack: LTHIEF_RUN (its flight),
+# _KNOCKED (tumbles till it lands, then it bursts) (actor_modes.h)
+anims = ["Run", "Knocked"]
+hit_radius = 420
+mesh = "LootThief"

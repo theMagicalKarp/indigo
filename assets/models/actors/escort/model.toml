@@ -1,0 +1,7 @@
+# The formation escort (type 88), a winged glow centred on its origin: one
+# animation, flying (actor_modes.h FormationEscortMode); it twinkles at
+# attach point 0. Nothing hits it.
+anims = ["Fly"]
+hit_radius = 0
+mesh = "Escort"
+attach = ["Glow"]

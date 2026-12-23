@@ -1,0 +1,7 @@
+# The lurker (type 403), a bog frog: LURKER_WATCH, LURKER_ANIM_TURN, _KNOCKED,
+# LURKER_ANIM_LASH, _SPIN (actor_modes.h). Its tongue (the tether, type 31)
+# leaves from between attach points 0 and 1
+anims = ["Watch", "Turn", "Knocked", "Lash", "Spin"]
+hit_radius = 420
+mesh = "Lurker"
+attach = ["MouthL", "MouthR"]

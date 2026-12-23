@@ -1,0 +1,5 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[bobbers]  # the HUD's third class of target, after the trains' targets and the chests
+check = { tally = [0, 0, 1], seen_modes = [["Bobber", 1], ["Bobber", 2]], gone = ["Bobber"], intact = [["Drifter", 600]], clock = [12, 14], state = "FLY" }

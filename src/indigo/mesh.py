@@ -51,6 +51,10 @@ from indigo.binio import expect, expect_zero, pack_words, u16, u32
 FACE_BIT0 = 0x1  # tri/quad: passed to the backface test
 FACE_TEXTURED = 0x2
 FACE_SPRITE = 0x4  # quads only: a camera-facing textured sprite
+# tris only, on the secondary draw list (``render_list`` 0x80 on) with a tint mode:
+# drawn in the level's sheen map by its vertices' normals, reddened by the glow; without
+# a tint mode, and untextured: flat, in the actor's tint, lit by its facing
+FACE_SHEEN = 0x4
 FACE_HIDDEN = 0x8  # skipped by the draw loop
 
 Rgba = tuple[int, int, int, int]  # r, g, b, top byte (unread by the renderers)

@@ -4,8 +4,9 @@ Original, runnable assets for the
 [open-spyro](https://github.com/theMagicalKarp/open-spyro) engine. Levels, the
 player character and models are glTF files you edit in Blender; indigo encodes
 them into the engine's WAD formats, writes a bootable `.cue/.bin` and plays it
-headless to check the level works. No original game data is used, read or
-committed.
+headless to check the level works. None of the original game's art, levels, text or
+audio is used or committed; `src/indigo/game.py` holds the few numbers its
+engine needs to match (addresses, bounds, totals, frame counts).
 
 ## Setup
 
@@ -31,23 +32,29 @@ Set each with a command-line option (`indigo --exe ... check`), an
 
 ```sh
 mise disc                # build every scenario's disc and play it headless
+mise world               # build the one disc holding all 35 levels and boot each
+mise links               # play the portals, ways back and flights between them
+mise areas               # play the scenes its levels include, in them
+mise tour                # play the game through it, a world at a time
+mise e2e                 # all four of those on one build, as open-spyro's CI does
 mise play playground     # play an asset level, rebuilt on every save
 mise blender playground  # open it in Blender
 ```
 
 ### Blank discs
 
-indigo's discs are **blank**: each scenario's assets and no game code (no
-EXE, empty overlay slots). open-spyro's native build carries the game's code
-and data, so it plays one as is. CI and releases publish them; download one
-(the CI run's `indigo-discs` artifact, or a release's zip) and run it,
-starting in its `scenario.json`'s `level_id`:
+indigo's discs are **blank**: its assets and no game code (no EXE, empty
+overlay slots). open-spyro's native build carries the game's code and data, so
+it plays one as is. CI and releases publish the world disc, all 35 levels;
+download it (the CI run's `indigo-world` artifact, or a release's zip) and run
+it, starting in any level (10 to 15, 20 to 25, ... 60 to 64):
 
 ```sh
-spyro --disc arena/synthetic.cue --set debug.start.direct=true --set debug.start.level=10
+spyro --disc world/synthetic.cue --set debug.start.direct=true --set debug.start.level=10
 ```
 
-`mise blank` builds them locally (`indigo disc --blank`). For an emulator
+`mise blank` builds a disc of each scenario locally (`indigo disc --blank`), to
+play or debug one by itself. For an emulator
 (DuckStation, hardware), rebuild one with your own open-spyro EXE and
 overlays, laid out for their sizes:
 
@@ -82,8 +89,9 @@ indigo is an unofficial, fan-made project. It is **not affiliated with,
 authorized, sponsored, or endorsed by** the owners of the _Spyro the Dragon_
 trademarks and copyrights, which belong to their respective owners.
 
-Every asset in this repository is original, made for it. indigo never reads
-or redistributes original game data: blank discs contain only these assets,
+Every asset in this repository is original, made for it. indigo never
+redistributes the original game's art, levels, text, audio or code: blank discs
+contain only these assets, laid out to the engine's numbers (`src/indigo/game.py`),
 and emulator discs add the EXE and overlays you build yourself from
 open-spyro. Treat emulator discs as local build products, not releases. The
 published blank discs contain only indigo's data.

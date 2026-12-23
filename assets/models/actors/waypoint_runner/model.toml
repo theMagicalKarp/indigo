@@ -1,0 +1,5 @@
+# The waypoint runner (type 304), a runner spawner's beetle: WPRUNNER_EMERGE,
+# _RUN, _POP (its code finds the player it hits: no collision of its own)
+anims = ["Emerge", "Run", "Pop"]
+hit_radius = 0
+mesh = "WaypointRunner"

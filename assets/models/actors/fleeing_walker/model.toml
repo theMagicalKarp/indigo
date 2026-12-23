@@ -1,0 +1,5 @@
+# The fleeing walker (type 305), a robed wanderer in a pointed hat:
+# FLEEWALK_WALK, _STAND, _KNOCKED and _FLEE (actor_modes.h)
+anims = ["Walk", "Stand", "Knocked", "Flee"]
+hit_radius = 320
+mesh = "FleeingWalker"

@@ -1,0 +1,4 @@
+# A butterfly (type 16), in every level: the companion eats it for a health
+anims = ["Flutter"]
+hit_radius = 0
+mesh = "Butterfly"

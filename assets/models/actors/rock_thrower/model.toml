@@ -1,0 +1,7 @@
+# The rock thrower (type 134), a hooded stone-slinger: ROCKTHROW_WATCH, _WALK,
+# _THROW (the rock leaves its hand, attach point 0, on frame 0x1A), _KNOCKED,
+# ROCKTHROW_ANIM_DOWN (actor_modes.h)
+anims = ["Watch", "Walk", "Throw", "Knocked", "Down"]
+hit_radius = 400
+mesh = "RockThrower"
+attach = ["Hand"]

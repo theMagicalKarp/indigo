@@ -1,0 +1,7 @@
+what = "run into the portal: the meadow (level 11) streams in and the player lands in it"
+frames = 1200
+script = [[40, "up", 160]]
+levels = ["meadow"]
+
+[check]
+level = 11

@@ -1,0 +1,8 @@
+what = "drums: the player stands on a damage plate unharmed until a war drum beats (spikes grow out of it), then is hurt"
+frames = 500
+script = [[40, "up", 55]]  # walk onto the middle of the plate and stand there
+
+[check]
+health_at = [[200, 3]]  # on the plate, the drum not yet beating: unharmed
+health = 2  # one hit: the slot is clear again once the spikes are back down
+seen_modes = [["Drum", 2]]  # WARDRUM_BEAT

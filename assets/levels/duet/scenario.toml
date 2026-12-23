@@ -1,0 +1,8 @@
+what = "duet: two two-gate singing path walkers (host 50, `role` 4): the player charging both, the first's song sinks the first gate and the second's, that one already moving, the second, and the player runs on over both before the songs end"
+frames = 860
+script = [[40, "up", 60], [120, "up+square", 60], [400, "up", 150]]
+
+[check]
+# SINGER_SING, _SING_END, _SETTLE
+seen_modes = [["First", 9], ["First", 10], ["First", 12], ["Second", 9], ["Second", 12]]
+x_between = ["GateB.max", "Ground.max"]

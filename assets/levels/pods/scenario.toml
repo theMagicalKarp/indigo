@@ -1,0 +1,11 @@
+what = "pods: a flamed seed pod (host 13) opens, its gem floating above it; the player jumps onto it and takes the gem, and the pod bursts into petals; another, flamed and left, opens and closes again, its gem gone with it"
+frames = 600
+# walk up to the pod, flame it and jump onto it; walk up to the next and flame it
+script = [[40, "up", 70], [130, "circle", 20], [160, "up+cross", 20], [260, "up", 58], [330, "circle", 20]]
+
+[check]
+# SEEDPOD_OPEN
+seen_modes = [["Pod", 1], ["Late", 1]]
+gone = ["Pod"]
+intact = [["Late", 600]]
+gems = 10

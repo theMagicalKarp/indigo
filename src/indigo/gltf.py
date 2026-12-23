@@ -224,6 +224,11 @@ class Gltf:
             p.local[k] = n.matrix if n.matrix is not None else compose(*trs[k])
         return p
 
+    def pose_at(self, t: float) -> Pose:
+        """Every node's at ``t`` with all the animations playing together."""
+        channels = [c for a in self.animations for c in a.channels]
+        return self.pose(Animation("", channels), t)
+
     def world(self, pose: Pose | None = None) -> dict[int, Mat]:
         pose = pose or self.pose()
         out: dict[int, Mat] = {}
@@ -321,19 +326,26 @@ def _sample(c: Channel, t: float) -> tuple[float, ...]:
 
 
 def load(path: Path) -> Gltf:
-    data = path.read_bytes()
-    glb: bytes | None = None
-    if struct.unpack_from("<I", data)[0] == GLB_MAGIC:
-        doc, glb = _split_glb(data)
-    else:
-        try:
-            doc = json.loads(data)
-        except ValueError as e:
-            raise FormatError(f"{path}: not glTF JSON ({e})") from e
+    """The document at ``path`` (.gltf or .glb); a missing, broken or half-written
+    file, or one beside it, is a FormatError."""
     try:
+        data = path.read_bytes()
+        if data[:4] == struct.pack("<I", GLB_MAGIC):
+            doc, glb = _split_glb(data)
+        else:
+            doc, glb = _json(path, data), None
         return parse(doc, glb, path.parent)
-    except OSError as e:  # a missing .bin / texture beside it
+    except FormatError:
+        raise
+    except (OSError, ValueError, LookupError, struct.error) as e:
         raise FormatError(f"{path}: {e}") from e
+
+
+def _json(path: Path, data: bytes) -> dict:
+    try:
+        return json.loads(data)
+    except ValueError as e:
+        raise FormatError(f"{path}: not glTF JSON ({e})") from e
 
 
 def _split_glb(data: bytes) -> tuple[dict, bytes | None]:

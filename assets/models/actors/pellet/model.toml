@@ -1,0 +1,3 @@
+# A burst gunner's shot (type 156)
+anims = [""]
+hit_radius = 0

@@ -1,0 +1,6 @@
+# The checkpoint (types 331, 332, 333), a small fairy hovering over her empty
+# with a heart held out: CHECKPT_ANIM_REST, CHECKPT_ANIM_FLASH (actor_modes.h).
+# Nothing collides with her: the player walks through to touch her
+anims = ["Rest", "Flash"]
+hit_radius = 0
+mesh = "Checkpoint"

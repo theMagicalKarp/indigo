@@ -1,0 +1,9 @@
+what = "posts: a bell post (host 40) rung by a charge rings once; another, flamed, is knocked askew and holds so, and flamed again rings askew"
+frames = 500
+# charge the first; walk up to the second and flame it twice
+script = [[40, "up+square", 70], [200, "up", 38], [240, "circle", 15], [340, "circle", 15]]
+
+[check]
+# BELLPOST_RING; _SCORCH, _FLAMED, _FLAMED_RING
+seen_modes = [["Post", 1], ["Scorched", 2], ["Scorched", 3], ["Scorched", 4]]
+intact = [["Post", 500], ["Scorched", 500]]

@@ -1,0 +1,8 @@
+what = "The automaton (host 44): he lobs a bolt at the player, then catches a gatekeeper and flings it through his first two power pods, runs up the hall as the gate sinks, and falls once the player has charged down the other two"
+frames = 900
+script = [[290, "up", 20], [310, "up+square", 330]]
+
+[check]
+# METALHEAD_LOB, _FLING, _PHASE_RUN, _DYING; BTHROW_RIDE_HELD, _HURTLE; PPOD_UP
+seen_modes = [["Automaton", 3], ["Automaton", 1], ["Automaton", 14], ["Automaton", 20], ["Thrower1", 54], ["Thrower1", 43], ["PodA", 2]]
+gone = ["Automaton", "PodA", "PodB", "PodC", "PodD", "Thrower1", "Thrower2", "Thrower3"]

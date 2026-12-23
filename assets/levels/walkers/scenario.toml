@@ -1,0 +1,8 @@
+what = "walkers: a path walker paces off along its path as the player comes near; charged, it dies and drops a gem worth 5, which the player collects"
+frames = 400
+script = [[40, "up", 200], [120, "square", 60]]  # run at it, charging as it nears
+
+[check]
+seen_modes = [["Walker", 1], ["Walker", 2]]  # PATHWALK_PACE, PATHWALK_DYING
+gone = ["Walker"]
+gems = 5

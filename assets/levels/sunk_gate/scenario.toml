@@ -1,0 +1,8 @@
+what = "a hub (level 10) whose sequenced prop no pressure switch cues: on a fresh game its gate stays shut (the `first_flight` scenario finds it sunk)"
+frames = 300
+script = [[40, "down", 200]]
+levels = ["first_flight"]
+
+[check]
+x_between = ["Gate.max", "Spawn"]
+seen_modes = [["Door", 0]]

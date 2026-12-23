@@ -1,0 +1,6 @@
+# The sorcerer (type 326), a hooded caster with a gem-topped staff:
+# SORCERER_IDLE, SORCERER_ANIM_WALK, _TAUNT, _CONJURE, _CAST (wisps from frame
+# 6), (5), _KNOCKED, SORCERER_ANIM_REST (actor_modes.h)
+anims = ["Idle", "Walk", "Taunt", "Conjure", "Cast", "", "Knocked", "Rest"]
+hit_radius = 420
+mesh = "Sorcerer"

@@ -1,0 +1,6 @@
+# The cycling flight target (type 162), a winged barrel with a target on its
+# nose: FTARGET_ACTIVE (flying its paths), FTARGET_STRUCK (plays out, then
+# SPENT), FTARGET_SPENT (falling until it lands and splashes) (actor_modes.h)
+anims = ["Fly", "Struck", "Spent"]
+hit_radius = 360
+mesh = "CyclingTarget"

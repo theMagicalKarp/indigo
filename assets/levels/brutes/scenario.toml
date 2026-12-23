@@ -1,0 +1,11 @@
+what = "brutes: a hammer guard (host 12) raises its hammer as the player walks up and slams it down, pinning them (a health); flamed as it gloats, it is knocked away and bursts, its gem collected"
+frames = 600
+# walk up into its slam; flame it as it gloats
+script = [[40, "up", 76], [300, "up+circle", 25], [360, "up", 30]]
+
+[check]
+# GPAIR_WATCH, _SWING, _GLOAT, _KNOCKED
+seen_modes = [["Brute", 3], ["Brute", 4], ["Brute", 7], ["Brute", 6]]
+seen_states = ["HURT_PINNED"]
+gone = ["Brute"]
+gems = 5

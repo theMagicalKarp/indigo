@@ -1,0 +1,12 @@
+what = "bolt sentries: a bolt sentry (host 41) rouses as the player walks up and zaps them with a held bolt (a health); flamed up close, it is knocked away and bursts, its gem collected; another, unguarded, summons its guards as they come; cued, one leaps across to its post (`cue` 1) and one patrols its path to the end (`cue` 2) as they come"
+frames = 600
+# walk up into its zap; close in flaming it
+script = [[40, "up", 55], [250, "up+circle", 30], [320, "up", 30]]
+
+[check]
+# BSENTRY_ROUSE, _THROW, _KNOCKED; the other's _SUMMON
+seen_modes = [["Sentry", 2], ["Sentry", 4], ["Sentry", 6], ["Summoner", 10],
+              ["Leaper", 9], ["Patroller", 1]]  # the cued ones' BSENTRY_LEAP, _PATROL
+seen_states = ["HURT_TINT"]
+gone = ["Sentry"]
+gems = 5

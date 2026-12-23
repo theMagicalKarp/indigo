@@ -1,0 +1,5 @@
+# The hatch (type 154), an iron lid on a wooden well: HATCH_IDLE, _WAIT,
+# _OPEN, _SEALED_IDLE and _SEALED_WAIT (actor_modes.h)
+anims = ["Idle", "Wait", "Open", "SealedIdle", "SealedWait"]
+hit_radius = 560
+mesh = "Hatch"

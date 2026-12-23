@@ -1,0 +1,8 @@
+what = "barrel set: (host 61) a hatch carrier lifts barrels out of its hatch and throws them tumbling into the pool beside it, its hatch closing and reopening; walking up past a mount carrying a barrel, the player draws a carried thrower, which raises its mine and swings it at them"
+frames = 450
+script = [[40, "up", 62]]
+
+[check]
+# CTHROW_HELD_SWING; HCARRIER_LIFT, _THROW; HATCH_WAIT
+seen_modes = [["Thrower", 3], ["Carrier", 1], ["Carrier", 2], ["Hatch", 1]]
+intact = [["Carrier", 450], ["Mount", 450], ["Rider", 450]]

@@ -1,0 +1,5 @@
+# The floating mine (type 207), a spiked iron ball: FLOATBARREL_FLOAT and an
+# unplayed second (actor_modes.h). Its origin is its centre
+anims = ["Float", "Shake"]
+hit_radius = 320
+mesh = "FloatingMine"

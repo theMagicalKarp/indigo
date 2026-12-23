@@ -1,0 +1,5 @@
+# The path runner (types 293 and 294), a lanky courier in a scarf: RUNNER_RUN,
+# unused, RUNNER_KNOCKED, its prod, then RUNNER_ANIM_STAND (actor_modes.h)
+anims = ["Run", "Still", "Knocked", "Prod", "Stand"]
+hit_radius = 400
+mesh = "PathRunner"

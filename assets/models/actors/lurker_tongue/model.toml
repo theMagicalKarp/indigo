@@ -1,0 +1,6 @@
+# A lurker's tongue (type 31): 3.5 m along +X, drawn at the scale its
+# lurker gives it (0x1C000 / the distance to the player: inverse, so it reaches
+# them)
+anims = ["Lash"]
+hit_radius = 0
+mesh = "Tongue"

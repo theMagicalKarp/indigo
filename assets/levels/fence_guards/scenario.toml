@@ -1,0 +1,10 @@
+what = "fence guards: a fence guard (host 53, `wake` 1) stirs and, as the player walks up, winds its club round and swings it down on them, pinning them (a health); up the field another, keeping to a fence across the field (its `path`), slides along it into their line; a third sleeps on (`wake` 0)"
+frames = 500
+script = [[40, "up", 76]]
+
+[check]
+# FGUARD_WAKE, _WATCH, _ATTACK; the sleeper's FGUARD_ASLEEP
+seen_modes = [["Guard", 2], ["Guard", 3], ["Fencer", 2], ["Sleeper", 0]]
+seen_states = ["HURT_PINNED"]
+health = 2
+intact = [["Guard", 500], ["Fencer", 500], ["Sleeper", 500]]

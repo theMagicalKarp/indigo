@@ -1,0 +1,14 @@
+# The post guard (type 165), a spear-carrying goblin: POSTGUARD_ANIM_STAND,
+# _RUN, _KNOCKED (the spin), _KNOCKED_END, _REST (between hops), _READY,
+# _LUNGE (its spear strikes on frames 5..7), _SHOUT (actor_modes.h)
+anims = ["Stand", "Run", "Knocked", "KnockedEnd", "Rest", "Ready", "Lunge", "Shout"]
+hit_radius = 460
+mesh = "PostGuard"
+attach = ["Tip"]
+
+[hurt]  # its lunge's frames 5..7 reach a player it hops at (the originals' a 1500 sphere)
+at = "Tip"
+radius = 1500
+anims = ["Lunge"]
+start = 5
+stop = 8

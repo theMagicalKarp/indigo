@@ -1,0 +1,5 @@
+# A knocked swooper's feathers (types 288 and 289, BounceState): it tumbles or
+# sways down; 289 may play its second animation
+anims = ["Drift", "Curl"]
+hit_radius = 0
+mesh = "Feather"

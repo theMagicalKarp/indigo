@@ -1,0 +1,9 @@
+what = "The storm wizard (host 34): his storm patch creeps to the player and its bolt strikes them; each time he sinks to drop another they flame him: he sheds a gem, sinks the gate behind him and flies on, twice, and the third time falls"
+frames = 1600
+script = [[270, "up", 40], [470, "up", 22], [500, "circle", 12], [757, "up", 118], [880, "circle", 12], [1122, "up", 118], [1245, "circle", 12]]
+
+[check]
+# _P1_DROP_RIDER, _HIT, _P2_DROP_RIDER, _P3_DROP_RIDER, _DYING
+seen_modes = [["Wizard", 72], ["Wizard", 2], ["Wizard", 82], ["Wizard", 92], ["Wizard", 7]]
+health = 2
+gone = ["Wizard", "Purse1", "Purse2"]

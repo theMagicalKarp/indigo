@@ -1,0 +1,9 @@
+what = "post grabbers: a post grabber and an alarm sentry (host 51) keep by a lantern that lights and goes out by turns; while it is lit the grabber stands down as a lookout and the sentry rouses, and as it goes dark the grabber emerges again, rushes the player waiting by the lantern, seizes them and throws them back out (a health), and the sentry settles"
+frames = 700
+script = [[40, "up", 75]]
+
+[check]
+# PGRAB_STAND_DOWN, _EMERGE, _CHASE, _GRAB; ASENTRY_ROUSE
+seen_modes = [["Grabber", 3], ["Grabber", 4], ["Grabber", 2], ["Grabber", 1], ["Sentry", 2]]
+seen_anims = [["Sentry", 3]]  # settling back
+health = 2

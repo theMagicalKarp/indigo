@@ -1,0 +1,10 @@
+# The guard captain (type 253), a plumed swordsman: CAPTAIN_ANIM_STAND (held
+# at frame 0x15), (1), _GUARD, CAPTAIN_KNOCKED, (4, 5), _FIGHT_DRAW (draws to
+# frame 9, spars 9..0x1A, strikes from 0x1A, its blow on 0x25..0x28), _WALK,
+# _SHEATHE, _ROUSE, _BASH (from frame 6), _START and _DRAW (actor_modes.h). A
+# shepherd rides it on attach point 0
+anims = ["Stand", "", "Guard", "Knocked", "", "", "Fight", "Walk", "Sheathe", "Rouse", "Bash",
+         "Start", "Draw"]
+attach = ["Shoulders"]
+hit_radius = 500
+mesh = "GuardCaptain"

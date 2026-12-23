@@ -1,0 +1,3 @@
+# The cracking boulder (type 312): flamed, it cracks and smokes, then bursts
+anims = [""]
+hit_radius = 450

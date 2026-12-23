@@ -1,0 +1,4 @@
+# A lamp swinging from its post: a static prop (type 486).
+anims = ["Idle"]
+hit_radius = 150
+mesh = "LampPost"

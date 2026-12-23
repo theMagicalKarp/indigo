@@ -1,0 +1,17 @@
+# The tough ram (type 231), a grey ram: TRAM_GRAZE, TRAM_ROUSE, TRAM_WATCH,
+# TRAM_BUTT (plays out; from frame 7 it pins a player within reach),
+# TRAM_SETTLE, TRAM_STAGGER (each charge), TRAM_KNOCKED (plays out, then it
+# bursts), TRAM_BUTT_HOLD, and the grazing pair it alternates (TRAM_ANIM_GRAZE
+# 8, _ALT 9) (actor_modes.h)
+anims = ["Graze", "Rouse", "Watch", "Butt", "Settle", "Stagger", "Knocked", "Hold", "Graze", "GrazeAlt"]
+hit_radius = 440
+body_event = "contact"  # a charge into it bonks, as the originals'
+mesh = "ToughRam"
+attach = ["Centre"]
+
+[hurt]  # its butt's reach, as the originals' (a sphere round it: it never moves)
+at = "Centre"
+radius = 3200
+anims = ["Butt"]
+event = "pinned"
+start = 7

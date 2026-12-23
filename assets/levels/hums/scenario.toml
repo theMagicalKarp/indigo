@@ -1,0 +1,7 @@
+what = "hums: a humming bell (host 34) streams sparks to its target and swings the gate it `drives` up and down by turns; the player walks up and flames it, and it rings out and is gone, the gate settling back"
+frames = 600
+script = [[40, "up", 38], [200, "circle", 20]]
+
+[check]
+seen_modes = [["Bell", 2], ["Bell", 1]]  # HBELL_HUM, _STRUCK
+gone = ["Bell"]

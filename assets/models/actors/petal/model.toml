@@ -1,0 +1,3 @@
+# A burst seed pod's petal (types 67, 68)
+anims = [""]
+hit_radius = 0  # with collision, two in one contact cell hang the game

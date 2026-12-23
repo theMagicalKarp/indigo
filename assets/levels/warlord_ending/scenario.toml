@@ -1,0 +1,9 @@
+what = "The warlord's fall (host 63) starts the ending: its cutscene plays, the credits run, and the game returns to the last hub (level 60)"
+frames = 2600
+script = [[40, "up", 14], [70, "circle", 30], [170, "up", 14], [184, "up+cross", 14], [198, "up", 234], [432, "up+circle", 14], [650, "up", 262], [912, "up+circle", 14]]
+levels = ["nexus"]
+ending = "farewell"
+
+[check]
+seen_gamestates = ["CUTSCENE", "CREDITS"]
+level = 60

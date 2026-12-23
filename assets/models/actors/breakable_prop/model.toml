@@ -1,0 +1,5 @@
+# The breakable prop (type 146), a clay urn: BPROP_IDLE, BPROP_WOBBLE,
+# BPROP_BREAK (actor_modes.h); it is gone once Break ends
+anims = ["", "Wobble", "Break"]
+hit_radius = 500
+mesh = "BreakableProp"

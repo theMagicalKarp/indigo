@@ -1,0 +1,4 @@
+# A stone figure holding an orb: a static prop (types 128, 149, 240).
+anims = ["Idle"]
+hit_radius = 360
+mesh = "Statue"

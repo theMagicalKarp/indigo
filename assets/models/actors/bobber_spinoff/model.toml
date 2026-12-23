@@ -1,0 +1,5 @@
+# The pinwheel a struck bobbing flight target throws off (type 232): it spins
+# away until it lands or times out
+anims = [""]
+hit_radius = 0
+mesh = "BobberSpinoff"

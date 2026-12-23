@@ -1,0 +1,15 @@
+# The shooter (type 186), a goblin sentry with a blowgun and a round shield
+# (a mode entered by ENTER_POSE plays its own number): SHOOTER_ANIM_IDLE,
+# SHOOTER_FIRE (the shot leaves at once; plays out), _LOWER, SHOOTER_KNOCKED
+# (plays out, then it bursts), _WALK, (5), _AIM, _SHIELD (raised by frame 3,
+# turning blows aside on frames 4 on, looping 5..16, lowering at 18), _DOZE,
+# _BLINK_1, _BLINK_2, SHOOTER_WAKE (upright at frame 9), _BLINK_3
+# (actor_modes.h)
+anims = ["Idle", "Fire", "Lower", "Knocked", "Walk", "", "Aim", "Shield", "Doze", "Blink1", "Blink2", "Wake", "Blink3"]
+hit_radius = 480
+mesh = "Shooter"
+attach = ["Muzzle"]  # its shots leave from here
+
+[body]  # behind its shield, as the originals'
+radius = 600
+anims = ["Shield"]

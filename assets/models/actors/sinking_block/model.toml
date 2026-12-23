@@ -1,0 +1,6 @@
+# The sinking block (type 61), a barred stone cage standing on its origin:
+# SINKBLK_IDLE, SINKBLK_SINK (struck: it shudders and sinks out of sight
+# into the floor; once it plays out the block is gone) (actor_modes.h)
+anims = ["Idle", "Sink"]
+hit_radius = 600
+mesh = "SinkingBlock"

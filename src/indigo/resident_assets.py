@@ -17,7 +17,8 @@ Blender (its corners' exported normals agree, or the mesh exports none) is
 flat-lit instead, as most of the disc's resident faces: the game lights it by
 that one normal and tints it itself (gems by value), ignoring its colours.
 ``model.toml`` may set ``shadow`` (the drop-shadow size byte, default 16) and
-``mesh``.
+``mesh``. ``load_asset`` reads a simple model a level carries the same way
+(``assets/models/flight/...``: the flight HUD's).
 """
 
 from __future__ import annotations
@@ -67,10 +68,25 @@ def load(slot: int, normals: bool) -> model.SimpleModel | None:
     d = asset_dir(slot)
     if not (d / "model.gltf").is_file():
         return None
+    from indigo.builder import GEM_SLOTS
+
+    return _load(d, normals, GEM_FLAT if slot in GEM_SLOTS else FLAT)
+
+
+@cache
+def load_asset(name: str) -> model.SimpleModel:
+    """A simple model a level carries (``assets/models/<name>``, as the
+    resident ones: the flight HUD's icons, time bonuses and caret)."""
+    d = assets.root() / "models" / name
+    expect((d / "model.gltf").is_file(), f"no simple model asset {name!r} ({d / 'model.gltf'})")
+    return _load(d, False, FLAT)
+
+
+def _load(d: Path, normals: bool, flat: int) -> model.SimpleModel:
     toml = d / "model.toml"
     try:
         spec = tomllib.loads(toml.read_text()) if toml.is_file() else {}
-    except tomllib.TOMLDecodeError as e:
+    except (OSError, ValueError) as e:  # not TOML, or not text
         raise FormatError(f"{toml}: {e}") from e
     unknown = sorted(set(spec) - {"shadow", "mesh"})
     expect(not unknown, f"{toml}: unknown keys {unknown}")
@@ -81,9 +97,6 @@ def load(slot: int, normals: bool) -> model.SimpleModel | None:
         meshes = [k for k in g.scene_nodes() if g.nodes[k].mesh is not None]
         expect(len(meshes) == 1, f"{d.name}: {len(meshes)} meshes; name one (mesh = ...)")
         node = meshes[0]
-    from indigo.builder import GEM_SLOTS
-
-    flat = GEM_FLAT if slot in GEM_SLOTS else FLAT
     return bake(g, node, int(spec.get("shadow", 16)), normals, d.name, flat)
 
 

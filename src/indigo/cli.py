@@ -14,6 +14,12 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
+world_app = typer.Typer(
+    help="The world disc: every level id's scene (assets/world/world.toml) on one blank disc.",
+    no_args_is_help=True,
+)
+app.add_typer(world_app, name="world")
+
 
 @app.callback()
 def inputs(
@@ -129,6 +135,86 @@ def play_cmd(
     from indigo import workflow
 
     workflow.play(level, watch, list(ctx.args))
+
+
+@world_app.command("build")
+def world_build_cmd() -> None:
+    """Build the world's blank disc (build/world/synthetic.cue)."""
+    from indigo import world
+
+    cue = world.build()
+    world.print_budget()
+    print(f"indigo world: {cue}")
+
+
+@world_app.command("check")
+def world_check_cmd(
+    levels: Annotated[list[int] | None, typer.Argument(help="level ids (default: all 35)")] = None,
+) -> None:
+    """Build the world disc and boot it headless into each level; fail unless each plays."""
+    from indigo import world
+
+    world.check(levels or [])
+
+
+@world_app.command("links")
+def world_links_cmd(
+    levels: Annotated[
+        list[int] | None, typer.Argument(help="level ids (default: all links.toml has)")
+    ] = None,
+) -> None:
+    """Build the world disc and play the portal to each level and the way back from it."""
+    from indigo import world
+
+    world.links(levels or [])
+
+
+@world_app.command("areas")
+def world_areas_cmd(
+    levels: Annotated[
+        list[int] | None, typer.Argument(help="level ids (default: all with areas)")
+    ] = None,
+    area: Annotated[
+        list[str] | None, typer.Option("--area", help="only this area (may be repeated)")
+    ] = None,
+) -> None:
+    """Play each scene a level includes, its scenario from its own place in the level."""
+    from indigo import world
+
+    world.areas(levels or [], area)
+
+
+@world_app.command("tour")
+def world_tour_cmd(
+    worlds: Annotated[
+        list[int] | None, typer.Argument(help="world numbers (default: all tour.toml has)")
+    ] = None,
+) -> None:
+    """Play the game a world at a time, each from its hub to the next with no warp."""
+    from indigo import world
+
+    world.tour(worlds or [])
+
+
+@world_app.command("test")
+def world_test_cmd() -> None:
+    """Build the world disc once and play it all: check, links, areas and tour."""
+    from indigo import world
+
+    world.test()
+
+
+@world_app.command(
+    "play", context_settings={"allow_extra_args": True, "ignore_unknown_options": True}
+)
+def world_play_cmd(
+    ctx: typer.Context,
+    level: Annotated[int, typer.Argument(help="level id to start in")] = 10,
+) -> None:
+    """Build the world disc and play it in the native build (extra args go to it)."""
+    from indigo import world
+
+    world.play(level, list(ctx.args))
 
 
 if __name__ == "__main__":

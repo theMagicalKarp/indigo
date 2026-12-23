@@ -1,0 +1,7 @@
+# The lane runner (type 159, the originals' lane patroller), a sack-toting
+# goblin thief: LANEPAT_WATCH, _RUN, _KNOCKED (actor_modes.h). It carries an
+# actor on attach point 0, over its sack
+anims = ["Watch", "Run", "Knocked"]
+hit_radius = 300
+mesh = "LaneRunner"
+attach = ["Carry"]

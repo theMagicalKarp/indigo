@@ -1,0 +1,5 @@
+# The lobbed bomb (type 55), what a bomb lobber throws: it flies straight at
+# where the player was and bursts on them, on landing or on a timer
+anims = ["Tumble"]
+hit_radius = 0
+mesh = "LobbedBomb"

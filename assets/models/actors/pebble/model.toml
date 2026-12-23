@@ -1,0 +1,3 @@
+# A burst boulder's debris (types 151..153): a chip of stone
+anims = [""]
+hit_radius = 0

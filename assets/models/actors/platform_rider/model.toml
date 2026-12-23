@@ -1,0 +1,15 @@
+# The platform rider (type 298), an imp riding a bobbing platform:
+# PBOUNCER_RIDE, _BOUNCE (it stomps down on frames 7..14), _THROWN, _FALL
+# (actor_modes.h)
+anims = ["Ride", "Bounce", "Thrown", "Fall"]
+hit_radius = 400
+mesh = "PlatformRider"
+attach = ["Feet"]
+
+[hurt]  # its stomp reaches a player below it (the originals' a 768 sphere, from a
+# platform the player stands by)
+at = "Feet"
+radius = 1800
+anims = ["Bounce"]
+start = 7
+stop = 15

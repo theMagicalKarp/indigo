@@ -1,0 +1,12 @@
+what = "rock throwers: a rock thrower (host 53) throws a rock skimming the ground at the player walking up, which bursts on them, knocking them back (a health); charged, the thrower is knocked away and its gem collected; walking over a tile at the start armed another up the side (its `trigger` the tile), which walks its path down toward the lane"
+frames = 600
+# walk up into its throw; charge it
+script = [[40, "up", 80], [330, "up+square", 70]]
+
+[check]
+# ROCKTHROW_THROW, _KNOCKED; the walker's ROCKTHROW_WALK
+seen_modes = [["Thrower", 2], ["Thrower", 3], ["Walker", 1]]
+health_at = [[250, 3], [300, 2]]
+gone = ["Thrower"]
+intact = [["Walker", 600]]
+gems = 5

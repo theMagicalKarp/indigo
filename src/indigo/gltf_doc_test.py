@@ -112,3 +112,25 @@ def actor_doc(**extras) -> Doc:
     doc.node(name="Walker", translation=[1, 0, 0], rotation=yaw,
              extras={"indigo": "actor", "type": 114, **extras})  # fmt: skip
     return doc
+
+
+def sphere(doc: Doc, radius: float, rings: int = 8, segs: int = 16, **prim) -> int:
+    """A latitude-longitude sphere round the origin, its vertex colours (COLOR_0)
+    blending from blue at the bottom to white at the top (glTF +Y up)."""
+    pos, cols = [], []
+    for i in range(rings + 1):
+        lat = math.pi * (i / rings - 0.5)
+        for j in range(segs):
+            lon = 2 * math.pi * j / segs
+            ring, up = radius * math.cos(lat), radius * math.sin(lat)
+            # rounded, so the poles' points coincide
+            pos.append(tuple(round(c, 9) for c in (ring * math.cos(lon), up, ring * math.sin(lon))))
+            t = i / rings
+            cols.append((t, t, 1.0, 1.0))
+    tris = []
+    for i in range(rings):
+        for j in range(segs):
+            a, b = i * segs + j, i * segs + (j + 1) % segs
+            c, d = a + segs, b + segs
+            tris += [t for t in ((a, b, d), (a, d, c)) if len({pos[k] for k in t}) == 3]
+    return doc.mesh(pos, tris, COLOR_0=doc.acc("VEC4", cols), **prim)

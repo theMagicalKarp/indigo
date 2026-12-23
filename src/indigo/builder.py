@@ -22,13 +22,15 @@ from __future__ import annotations
 import math
 import struct
 import sys
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from indigo import (
+    actor_kinds,
     archive,
     assets,
     bundle,
@@ -38,6 +40,7 @@ from indigo import (
     mesh,
     model,
     pete,
+    png,
     rescue,
     sample_bank,
     sky,
@@ -46,6 +49,7 @@ from indigo import (
 )
 from indigo.binio import SECTOR, FormatError, expect, pad_to
 from indigo.collision import CollisionTri
+from indigo.geom import ambience as geom_ambience
 from indigo.geom import chunks as geom_chunks
 from indigo.geom import collision as geom_collision
 from indigo.geom import models as geom_models
@@ -66,6 +70,11 @@ PLAYER_RADIUS = (
     0x164  # spyro_state.h: the spawn point is the player's centre, this far above the floor
 )
 HOST_LEVEL = 10
+FLIGHT_DROP = 0x400  # a flight level drops the player this far below its spawn point
+FLIGHT_TIME_MAX = 59  # the flight clock shows two digits of seconds
+HUD_STATE = 0xA0  # sizeof(HudState)
+HUD_TYPES, HUD_TINTS = 0x74, 0x84  # HudState.types / .tint: per class
+FLIGHT_DEFAULT_ICON = 387  # a flight level without targets: the HUD's (hidden) icon
 STONE_HILL = 11
 LEVEL_IDS = frozenset(w * 10 + k for w in range(1, 7) for k in range(6)) - {65}  # 10..64
 SOUNDS = 80  # sound-bank entries, one tone each; sound ids 0..SOUNDS-1 map to them
@@ -101,6 +110,11 @@ ACTOR_DEFAULTS = {
     "voice_row": 0x7F,
     "sound_range": 16,
 }
+# an actor's ``group``: BuildActiveActorList marks an active actor's group in a
+# 0x20-byte table, then wakes every actor in that group's list (the archive's
+# pickup lists, g_pLevelPickupTableEntries); 0xFF is none
+ACTIVATION_GROUPS, NO_GROUP = 0x20, 0xFF
+EMIT_EFFECTS = 64  # g_apEmitTextureTable's entries: an emit record's effect id indexes it
 PORTAL_GUIDE = 398  # ACTOR_TYPE_PORTAL_GUIDE (portal.h PortalState)
 KILL_NEVER_RESPAWN = 0x7D  # ACTOR_KILL_GROUP_NEVER_RESPAWN (gems, chests, ...)
 PICKUP_STATE = 0x18  # sizeof(PickupState), padded
@@ -112,7 +126,11 @@ TRIGGER_REGION_NONE = 0x3F  # a ground code's low 6 bits: this many regions at m
 TRIGGER_HAZARD = 0  # data: instant death, g_nSpyroHazardKind
 TRIGGER_LIFT = 1
 TRIGGER_CHARGE_HOLD = 4  # a charge held on it speeds up downhill into a supercharge
+TRIGGER_REBOUND = 5  # bounces the player off, spawning ACTOR_TYPE_REBOUND_FX
 TRIGGER_PORTAL = 6  # data: level id, portal index
+TRIGGER_DAMAGE = 7  # data: the g_anLevelTriggerStateSlots slot that arms it
+
+SHEEN_SIZE = (192, 128)  # textures/engine/sheen.png
 
 ABR_ADD = 1 << 5
 ABR_SUB = 2 << 5
@@ -124,6 +142,7 @@ IDENTITY: Affine = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0))
 STEP_TICKS = 2  # ticks per blending step: keyframe motion moves every other tick
 MAX_STEPS = 0xFF  # a step's ``next`` is a byte
 MAX_DELAY = 0xFF
+STEP_HALT = 0x2  # a step's flag (CHUNK_ANIM_HALTED): arriving there stops the animation
 
 
 def translate(dx: float, dy: float, dz: float) -> Affine:
@@ -160,40 +179,85 @@ class Rescue:
 class _Mover:
     """World geometry moved by keyframes: ``keys`` are transforms of the
     geometry as authored (key 0 normally the identity), ``segments`` the loop
-    of blends between them."""
+    of blends between them. The animation halts on arriving at a segment in
+    ``halts`` (one in segment 0 starts halted) until an actor resumes its
+    ``tag`` (``ModifyWorldChunkAnimFlags``)."""
 
     keys: list[Affine]
     segments: list[Segment]
     tag: int
+    halts: frozenset[int] = frozenset()
+    holds: frozenset[int] = frozenset()
+    counts: tuple[int, ...] = ()  # each segment's steps (empty: STEP_TICKS ticks a step)
+    glow: Rgb | None = None  # its colours fade to this as it moves
+    shape: tuple[Vec3, ...] = ()  # points of what moves, to measure how far (``weights``)
+    still: bool = False  # it only glows: its geometry stays put
     tris: list[CollisionTri] = field(default_factory=list)
 
     def steps(self) -> list[archive.Step]:
-        return motion_steps(self.segments)
+        return motion_steps(self.segments, self.halts, self.holds, self.counts)
+
+    def weights(self) -> list[float]:
+        """How far each key takes it from the first, of the farthest (0..1)."""
+        away = [
+            math.sqrt(sum((a - b) ** 2 for a, b in zip(p, q, strict=True)))
+            for p, q in ((self._corners(k), self._corners(self.keys[0])) for k in self.keys)
+        ]
+        return [d / max(away) if max(away) else 0.0 for d in away]
+
+    def _corners(self, key: Affine) -> list[float]:
+        return [x for p in self.shape for x in transform(key, p)]
 
     def head(self) -> archive.AnimHead:
-        return archive.AnimHead(self.tag, 0, 0, self.steps()[0].delay)
+        flags = STEP_HALT if 0 in self.halts else 0
+        return archive.AnimHead(self.tag, flags, 0, self.steps()[0].delay)
 
 
-def motion_steps(segments: list[Segment]) -> list[archive.Step]:
+def motion_steps(
+    segments: list[Segment],
+    halts: frozenset[int] = frozenset(),
+    holds: frozenset[int] = frozenset(),
+    counts: tuple[int, ...] = (),
+) -> list[archive.Step]:
     """Keyframe steps looping through ``segments``: a step shows key_a blended
     ``blend``/256 of the way to key_b for ``delay`` ticks. A hold (a == b) is
-    one step (chained past 255 ticks); a blend takes STEP_TICKS-tick steps."""
+    one step (chained past 255 ticks); a blend takes STEP_TICKS-tick steps. The
+    first step of each segment in ``halts`` stops the animation there. A
+    segment in ``holds`` repeats until an actor sets the animation's BRANCH
+    flag (``CHUNK_ANIM_BRANCH``), then goes on; every other step's alt next is
+    its next, so a set BRANCH changes nothing else. ``counts`` gives how many
+    steps each segment takes instead."""
     steps: list[archive.Step] = []
-    for a, b, ticks in segments:
+    loops: list[tuple[int, int]] = []  # (first step, last step) of each hold
+    for seg, (a, b, ticks) in enumerate(segments):
         expect(ticks > 0, "a keyframe segment lasts at least a tick")
-        if a == b:
+        first = len(steps)
+        if counts:
+            n = counts[seg]
+            expect(n <= ticks <= n * MAX_DELAY, f"a segment of {ticks} ticks takes no {n} steps")
+            for j in range(n):
+                d = ticks // n + (1 if j < ticks % n else 0)
+                blend = j * 256 // n if a != b else 0
+                steps.append(archive.Step(0, 0, 0, delay=d, blend=blend, key_a=a, key_b=b))
+        elif a == b:
             while ticks > 0:
                 d = min(ticks, MAX_DELAY)
                 steps.append(archive.Step(0, 0, 0, delay=d, key_a=a, key_b=a))
                 ticks -= d
-            continue
-        n = max(1, ticks // STEP_TICKS)
-        for j in range(n):
-            d = ticks // n + (1 if j < ticks % n else 0)
-            steps.append(archive.Step(0, 0, 0, delay=d, blend=j * 256 // n, key_a=a, key_b=b))
+        else:
+            n = max(1, ticks // STEP_TICKS)
+            for j in range(n):
+                d = ticks // n + (1 if j < ticks % n else 0)
+                steps.append(archive.Step(0, 0, 0, delay=d, blend=j * 256 // n, key_a=a, key_b=b))
+        if seg in halts:
+            steps[first].ctl |= STEP_HALT
+        if seg in holds:
+            loops.append((first, len(steps) - 1))
     expect(len(steps) <= MAX_STEPS, f"{len(steps)} keyframe steps (at most {MAX_STEPS})")
     for k, s in enumerate(steps):
-        s.next = (k + 1) % len(steps)
+        s.next = s.alt = (k + 1) % len(steps)
+    for first, last in loops:
+        steps[last].next = first
     return steps
 
 
@@ -258,6 +322,8 @@ class Level:
     spawn: archive.Spawn = field(default_factory=lambda: archive.Spawn((0, 0, 0), 0))
     sky_color: Rgb = (96, 128, 192)
     sky_dome: bool = False  # a sphere of sky chunks round the camera, not just the colour
+    # modelled sky meshes, drawn in order (over the dome, if any): ``sky_mesh``
+    sky_meshes: list[geom_sky.SkyMesh] = field(default_factory=list)
     # PNGs replacing the engine's flame / shadow / sprite textures in this level
     engine_textures: dict[str, Path] = field(default_factory=dict)
     images: list[geom_textures.Image] = field(default_factory=list)
@@ -270,6 +336,7 @@ class Level:
     face_groups: list[tuple[int, int]] = field(default_factory=list)
     group: int = -1
     movers: list[_Mover] = field(default_factory=list)
+    vram_rows: int = 2 * geom_textures.PAGE_H  # of the texture pages' rows, how many it may use
     anims: dict[str, list[archive.WorldAnim]] = field(default_factory=dict)
     zone: int = 0  # the vis zone geometry is added to (``vis_zone``)
     zone_sees: dict[int, list[int]] = field(default_factory=dict)
@@ -281,7 +348,12 @@ class Level:
     model_textures: dict[int, geom_textures.Image] = field(default_factory=dict)  # by mesh slot
     triggers: list[world_tables.TriggerRegion] = field(default_factory=list)
     portals: list[bundle.Portal] = field(default_factory=list)
+    # the skies of the levels the disc carries, by level id: a portal to one
+    # shows that sky (as the originals' do), not a dome of its ``sky_color``
+    destination_skies: dict[int, sky.Sky] = field(default_factory=dict)
     rescues: list[Rescue] = field(default_factory=list)  # the level's dragon chunks
+    # a flight level's clock at the start, seconds (``game.FLIGHT_LEVELS``)
+    flight_time: int = actor_kinds.FLIGHT_TIME
 
     def trigger(self, type_: int, *data: int) -> int:
         """A trigger region (``TriggerRegionType`` and its data words); returns
@@ -405,7 +477,7 @@ class Level:
         a, b, c = tri
         t = geom_collision.make_tri((a, c, b) if ccw else tri, ground_code, self.zone)
         self.tris.append(t)
-        if self.group >= 0:
+        if self.group >= 0 and not self.movers[self.group].still:
             self.movers[self.group].tris.append(t)
 
     def lift(
@@ -435,19 +507,50 @@ class Level:
             self.floor(x0, y0, x1, y1, z_low, texture, top)
 
     @contextmanager
-    def moving(self, keys: list[Affine], segments: list[Segment], tag: int = 1) -> Generator[None]:
+    def moving(
+        self,
+        keys: list[Affine],
+        segments: list[Segment],
+        tag: int = 1,
+        halts: frozenset[int] = frozenset(),
+        holds: frozenset[int] = frozenset(),
+        counts: tuple[int, ...] = (),
+        glow: Rgb | None = None,
+        shape: tuple[Vec3, ...] = (),
+        still: bool = False,
+    ) -> Generator[None]:
         """Geometry added inside the block moves: ``keys`` transform it as
         authored (world units), ``segments`` (key a, key b, ticks) loop through
         blends between them. Drawn by world chunks of its own whose vertices
         the chunk keyframe animations move (detail and LOD), and solid through
         a collision morph of its triangles, so it carries the player. Linear blends
         between keys: rotations need keys close together. ``tag`` is the
-        animations' id (``ModifyWorldChunkAnimFlags``)."""
+        animations' id (``ModifyWorldChunkAnimFlags``); arriving at a segment in
+        ``halts`` stops them until an actor resumes the tag (one in segment 0
+        starts them stopped); a segment in ``holds`` repeats until an actor
+        branches the tag on; ``counts`` gives each segment's steps
+        (``motion_steps``). ``glow``: its colours fade to this one the farther
+        a key takes ``shape`` (points of what moves) from the first (fully at
+        the farthest); ``still``: it does only that, staying where it is."""
         expect(self.group < 0, "moving blocks do not nest")
         expect(1 < len(keys) <= 0x100, "a mover has 2..256 keys")
         expect(all(0 <= a < len(keys) and 0 <= b < len(keys) for a, b, _ in segments), "key index")
         self.group = len(self.movers)
-        self.movers.append(_Mover(list(keys), list(segments), tag))
+        expect(all(0 <= n < len(segments) for n in halts), "halts: segment index")
+        expect(all(0 <= n < len(segments) for n in holds), "holds: segment index")
+        self.movers.append(
+            _Mover(
+                list(keys),
+                list(segments),
+                tag,
+                frozenset(halts),
+                frozenset(holds),
+                counts,
+                glow,
+                shape,
+                still,
+            )
+        )
         try:
             yield
         finally:
@@ -479,7 +582,8 @@ class Level:
         dest_yaw: int = 0,
     ) -> int:
         """A portal to level ``level_id``: its ring of points, the ring plane's
-        normal (4096 long), the destination's sky (a background colour) and a
+        normal (4096 long), the destination's sky (a background colour, under a
+        dome of it, unless ``destination_skies`` has the destination's) and a
         portal-guide actor (type 398) that flies the player along ``through``, two
         points either side of the ring. The guide wakes when the player touches the
         portal's trigger region and starts the level load once the camera
@@ -497,6 +601,23 @@ class Level:
         # the transition waits on drawing the destination sky: it needs chunks
         self.portals.append(bundle.Portal(list(ring), normal, -1, guide, level_id, _sky(sky_color)))
         return self.trigger(TRIGGER_PORTAL, level_id, len(self.portals) - 1)
+
+    def sky_mesh(self, name: str, tris: list[geom_sky.SkyTri]) -> None:
+        """Modelled sky: ``tris`` (directions from the camera, with colours) drawn
+        round the camera over the sky meshes before it (and the dome)."""
+        mesh = geom_sky.SkyMesh(name, tris)
+        geom_sky.on_sphere(mesh)  # its errors now, naming it
+        self.sky_meshes.append(mesh)
+
+    def built_sky(self) -> sky.Sky:
+        """The sky section ``build`` gives the level."""
+        return _sky(self.sky_color, self.sky_dome, self.sky_meshes)
+
+    @property
+    def has_sky_chunks(self) -> bool:
+        """Whether the sky is drawn with chunks (a dome or modelled), as a level
+        another one leads to needs: a level transition waits on drawing them."""
+        return self.sky_dome or any(m.tris for m in self.sky_meshes)
 
     def vis_zone(self, zone: int, sees: list[int]) -> None:
         """Geometry added from now on is in visibility zone ``zone``: while the
@@ -607,6 +728,16 @@ class Level:
         """The player starts standing at (x, y) on a floor at ``floor_z``."""
         self.spawn = archive.Spawn((x, y, floor_z + PLAYER_RADIUS), yaw)
 
+    def spawn_flying(self, x: int, y: int, z: int, yaw: int = 0) -> None:
+        """In a flight level: the player starts flying with their centre at
+        (x, y, z) (the game drops them FLIGHT_DROP below the spawn point)."""
+        self.spawn = archive.Spawn((x, y, z + FLIGHT_DROP), yaw)
+
+    def spawn_at(self, x: int, y: int, z: int, yaw: int = 0) -> archive.Spawn:
+        """The spawn point at (x, y, z) in this level: standing there, or flying."""
+        up = FLIGHT_DROP if self.level_id in game.FLIGHT_LEVELS else PLAYER_RADIUS
+        return archive.Spawn((x, y, z + up), yaw)
+
     def split_chunks(
         self,
         faces: list[geom_chunks.Face] | None = None,
@@ -646,7 +777,9 @@ class Level:
             if key[1] >= 0:
                 movers.setdefault(key[1], []).extend(ids)
             chunks += built
-            anim_group += [key[1]] * len(built)
+            # what only glows stays put, so it links to the still geometry round it
+            still = key[1] >= 0 and self.movers[key[1]].still
+            anim_group += [-1 if still else key[1]] * len(built)
         expect(len(chunks) <= geom_chunks.MAX_CHUNKS, f"{len(chunks)} world chunks")
         unlinked = geom_chunks.link_faces(chunks, anim_group)
         if unlinked:
@@ -671,9 +804,16 @@ class Level:
         poses: dict[int, list[geom_collision.Tri]] = {}
         index = {id(t): k for k, t in enumerate(tris)}
         for n, mv in enumerate(self.movers):
-            steps = mv.steps()
-            head = archive.AnimHead(mv.tag, 0, 0, steps[0].delay)
+            steps, head = mv.steps(), mv.head()
             for c in movers.get(n, []):
+                if mv.glow is not None:
+                    near, far = geom_chunks.glowing(chunks[c], mv.glow, mv.weights())
+                    for kind, colors in (("detail_colors", near), ("lod_colors", far)):
+                        anims.setdefault(kind, []).append(
+                            archive.MeshKeyframes(head, c, steps, colors)
+                        )
+                if mv.still:
+                    continue
                 detail, lod = geom_chunks.keyed(
                     chunks[c], [lambda p, m=m: transform(m, p) for m in mv.keys]
                 )
@@ -729,7 +869,10 @@ class Level:
     def build(self) -> Built:
         """The level's data slot and ``pete``."""
         expect(bool(self.faces and self.tris), "a level needs some geometry")
+        self._check_spawn()
         self._check_cutscenes()
+        self._check_flight_bounds()
+        actors, heap, flight_models = self._flight()
         engine = _engine_textures(self.engine_textures)
         n = len(engine)
         from indigo import player_asset  # it imports the glTF importer, which imports us
@@ -743,21 +886,29 @@ class Level:
         rescue_textures = list(
             {id(r.texture): r.texture for r in self.rescues if r.texture is not None}.values()
         )
-        self._check_texture_budget(n, skin, len(assigned.records), rescue_textures)
+        models_, model_textures = self._with_engine_models()
+        models_ |= flight_models
+        sheen = [_sheen_map()] if any(map(_has_sheen, models_.values())) else []
+        self._check_texture_budget(
+            n, skin, model_textures, len(assigned.records), rescue_textures, sheen
+        )
         faces, groups = self._quads(self._uv_faces(assigned), assigned)
         records = [uvbake.bake(self.sources[r.source], r) for r in assigned.records]
         faces = _far_colors(faces, self.images + [tile for _, tile in records])
         # the engine's textures first, then the player's skin: they land in the same
         # VRAM spot in every level, which ``pete`` (shared by all of them) needs;
         # then the models', then the world's
-        big = sorted(self.model_textures)
+        big = sorted(model_textures)
         packed = geom_textures.pack(
             list(engine.values()) + self.images,
-            ([skin] if skin else []) + [self.model_textures[k] for k in big] + rescue_textures,
+            ([skin] if skin else []) + sheen + [model_textures[k] for k in big] + rescue_textures,
             lead=n,
             records=records,
+            vram_rows=self.vram_rows,
         )
         placed_big = packed.big[1:] if skin else packed.big
+        sheen_at = placed_big[: len(sheen)]
+        placed_big = placed_big[len(sheen) :]
         placed = dict(zip(big, placed_big[: len(big)], strict=True))
         rescue_placed = {
             id(img): p for img, p in zip(rescue_textures, placed_big[len(big) :], strict=True)
@@ -768,16 +919,20 @@ class Level:
             p = recs[name].lod[0]
             return _words(UvPair(p.u0, p.v0, p.clut, p.u1, p.v1, p.tpage | abr))
 
+        # a particle's frame is the whole 32 x 32 rectangle (a world record keeps
+        # only its top row: v1 = v0) on a plain tpage
+        p = recs["particle"].lod[0]
+        particle = _signed(_words(UvPair(p.u0, p.v0, p.clut, p.u1, p.v0 + 31, p.tpage & 0xFF)))
         sprite = pair("sprite")
         flame = pair("flame", ABR_ADD)
         tex = archive.TexWords(
             (*flame, *flame),
             pair("shadow", ABR_SUB),
             [sprite] * 10,
-            pair("sprite", ABR_ADD),
+            _sheen_words(sheen_at[0]) if sheen_at else pair("sprite", ABR_ADD),
         )
         chunks, vis, mover_chunks = self.split_chunks(faces, groups)
-        sky_ = _sky(self.sky_color, self.sky_dome)
+        sky_ = self.built_sky()
         # every zone sees the whole sky
         vis.sky_zones = [bytes(range(len(sky_.chunks)))] * len(vis.zones)
         tris = self._ordered_tris()
@@ -787,13 +942,11 @@ class Level:
             self.spawn,
             tex,
             {k: v for k, v in anims.items() if v},
-            list(self.actors),
+            actors,
             POOL_RESERVE,
-            archive.StateHeap(
-                bytes(self.heap), [p for p, _ in self.pointers], [a for _, a in self.pointers]
-            ),
-            [],
-            [],
+            archive.StateHeap(heap, [p for p, _ in self.pointers], [a for _, a in self.pointers]),
+            groups := _activation_groups(actors),
+            list(range(len(groups))),
         )
         world = bundle.WorldBundle(
             packed.textures[n:],
@@ -804,12 +957,19 @@ class Level:
             vis_zones=vis,
             triggers=list(self.triggers),
             sample_bank=_sounds(),
-            portals=list(self.portals),
+            portals=[
+                replace(p, sky=self.destination_skies.get(p.level_id, p.sky)) for p in self.portals
+            ],
+            # every particle effect's texture (a record whose table entry is
+            # missing draws from whatever sits at address 0, which can crash)
+            emit_textures=[world_tables.EmitTexture(k, [particle]) for k in range(EMIT_EFFECTS)],
         )
         stream = level.StreamedModel(0, _empty_stream())
         models = [stream] + [
-            level.StreamedModel(k, _point_faces(m, placed[k]) if k in placed else m)
-            for k, m in sorted(self.models.items())
+            level.StreamedModel(
+                k, _point_faces(m, placed[k]) if isinstance(m, model.Model) and k in placed else m
+            )
+            for k, m in sorted(models_.items())
         ]
         if skin is not None:
             p = packed.big[0]
@@ -817,6 +977,9 @@ class Level:
         else:
             r = recs["player"].lod[0]
             at = (r.clut, r.tpage & ~geom_textures.TPAGE_FLAGS, r.u0, r.v0)
+        kinds = [actor_kinds.KINDS[t] for t in {a.type for a in actors} & set(actor_kinds.KINDS)]
+        for t in sorted({k.stand_in for k in kinds if k.stand_in is not None}):
+            models.append(level.StreamedModel(t, _stand_in(player_model, at)))
         chunks_ = []
         if self.rescues:
             stand_in = _stand_in(player_model, at)
@@ -840,6 +1003,94 @@ class Level:
                 "distinct frames; animate fewer actions, or use fewer vertices"
             )
         return Built(self.level_id, slot, built_pete)
+
+    def _flight(self) -> tuple[list[archive.Actor], bytes, dict[int, model.SimpleModel]]:
+        """The level's actors and state heap, and in a flight level
+        (``game.FLIGHT_LEVELS``) the flight HUD's part: each flight target's
+        class (one per target type, in ``actor_kinds.KINDS``' order, at most
+        FLIGHT_CLASSES of FLIGHT_CLASS_TARGETS each), the HUD controller
+        (its clock starting at ``flight_time``, the classes' tally icons) and
+        the simple models it and the targets spawn (``FLIGHT_SIMPLE``)."""
+        from indigo import resident_assets  # it imports the glTF importer, which imports us
+
+        actors, heap = list(self.actors), bytearray(self.heap)
+        tallied = [
+            (a, k)
+            for a in actors
+            if (k := actor_kinds.KINDS.get(a.type)) is not None and k.tally is not None
+        ]
+        if self.level_id not in game.FLIGHT_LEVELS:
+            expect(not tallied, f"flight targets in level {self.level_id}, not a flight level")
+            return actors, bytes(heap), {}
+        expect(1 <= self.flight_time <= FLIGHT_TIME_MAX,
+               f"flight time {self.flight_time}: 1..{FLIGHT_TIME_MAX} seconds")  # fmt: skip
+        # one class per target type, in KINDS' order (ring, target, chest, flame target)
+        order = list(actor_kinds.KINDS)
+        classes = sorted({a.type for a, _ in tallied}, key=order.index)
+        for a, kind in tallied:
+            struct.pack_into("<i", heap, a.state + (kind.tally or 0), classes.index(a.type))
+        expect(len(classes) <= actor_kinds.FLIGHT_CLASSES,
+               f"flight target types {classes}: the HUD tallies at most "
+               f"{actor_kinds.FLIGHT_CLASSES}")  # fmt: skip
+        for t in classes:
+            n = sum(a.type == t for a, _ in tallied)
+            expect(n <= actor_kinds.FLIGHT_CLASS_TARGETS,
+                   f"{n} flight targets of type {t}: a class holds at most "
+                   f"{actor_kinds.FLIGHT_CLASS_TARGETS}")  # fmt: skip
+        icons = [actor_kinds.KINDS[t].icon or 0 for t in classes] or [FLIGHT_DEFAULT_ICON]
+        # classes the level leaves empty show (hidden) the first class's icon
+        icons += [icons[0]] * (actor_kinds.FLIGHT_CLASSES - len(icons))
+        hud = bytearray(HUD_STATE)
+        struct.pack_into("<i", hud, 0, self.flight_time * actor_kinds.TICKS_PER_SECOND)
+        struct.pack_into("<4i", hud, HUD_TYPES, *icons)
+        struct.pack_into("<4i", hud, HUD_TINTS, *actor_kinds.FLIGHT_TINTS)
+        actors.append(
+            archive.Actor(
+                actor_kinds.FLIGHT_HUD,
+                self.spawn.pos,
+                len(heap),
+                bytes_={**ACTOR_DEFAULTS, "render_list": 0x20, "cull_radius": 0, "update_dist": 16},
+            )
+        )
+        heap += hud
+        slots = sorted(set(icons)) + [actor_kinds.TIME_BONUS + k for k in range(3)]
+        slots.append(actor_kinds.GLYPH_CARET)
+        simple = {s: resident_assets.load_asset(actor_kinds.FLIGHT_SIMPLE[s]) for s in slots}
+        return actors, bytes(heap), simple
+
+    def _check_flight_bounds(self) -> None:
+        """In a flight level the spawn point and every actor lie inside the
+        world's flight bounds (``game.FLIGHT_BOUNDS``): past them the flying
+        player is steered back."""
+        if self.level_id not in game.FLIGHT_LEVELS:
+            return
+        cx, cy, r = game.FLIGHT_BOUNDS[self.level_id]
+        for what, p in [("the spawn point", self.spawn.pos)] + [
+            (f"actor {k} (type {a.type})", a.pos) for k, a in enumerate(self.actors)
+        ]:
+            d = math.hypot(p[0] - cx, p[1] - cy)
+            expect(d <= r,
+                   f"{what} at {p} is {round(d)} units across from flight level "
+                   f"{self.level_id}'s centre ({cx}, {cy}); the player is steered back past "
+                   f"{r}: move it in (a scene's `indigo_origin`)")  # fmt: skip
+
+    def _with_engine_models(
+        self,
+    ) -> tuple[dict[int, model.AnyModel], dict[int, geom_textures.Image]]:
+        """The level's models and their textures, plus the models of what the
+        engine spawns in any level (``actor_kinds.ENGINE_MODELS``: the companion,
+        and a death drop's roll) where the level names none of its own."""
+        from indigo import model_assets  # it imports the glTF importer, which imports us
+
+        models: dict[int, model.AnyModel] = dict(self.models)
+        textures = dict(self.model_textures)
+        for slot, asset in actor_kinds.ENGINE_MODELS.items():
+            if slot not in models:
+                baked = model_assets.default(asset)
+                models[slot] = baked.model
+                if baked.texture is not None:
+                    textures[slot] = baked.texture
+        return models, textures
 
     def _uv_faces(self, assigned: uvbake.Assigned) -> list[geom_chunks.Face]:
         """The level's faces with the UV-mapped ones pointed at their baked
@@ -889,6 +1140,20 @@ class Level:
         keep = [k for k in range(len(out)) if k not in gone]
         return [out[k] for k in keep], [self.face_groups[k] for k in keep]
 
+    def _check_spawn(self) -> None:
+        """The spawn floor (a flight level's: where the player starts flying) is at or
+        above the host's death plane: below it the player never lands, falling in
+        place at the spawn point."""
+        flight = self.level_id in game.FLIGHT_LEVELS
+        what = "flying start" if flight else "spawn floor"
+        floor = self.spawn.pos[2] - (FLIGHT_DROP if flight else PLAYER_RADIUS)
+        plane = game.death_plane(self.level_id)
+        expect(
+            floor >= plane,
+            f"the {what} is at z {floor}, below host level {self.level_id}'s death "
+            f"plane at {plane}: raise the level (a scene's `indigo_origin` z) above it",
+        )
+
     def _check_cutscenes(self) -> None:
         """Every cutscene a statue may play exists, the host's rewrites
         (``rescue.played``) included: a missing one streams in nothing."""
@@ -910,8 +1175,10 @@ class Level:
         self,
         engine: int,
         skin: geom_textures.Image | None,
+        model_textures: dict[int, geom_textures.Image],
         records: int = 0,
         rescues: list[geom_textures.Image] | None = None,
+        sheen: Sequence[geom_textures.Image] = (),
     ) -> None:
         """Fail, naming the biggest users, when the textures overflow the pages
         or the world texture table (7-bit indices)."""
@@ -924,16 +1191,17 @@ class Level:
                 "faces with matching UVs share records) or use fewer textures"
             )
         rescues = rescues or []
-        models = len(self.model_textures) + (skin is not None) + len(rescues)
-        slots = geom_textures.capacity(engine + world, models)
+        models = len(model_textures) + (skin is not None) + len(rescues) + len(sheen)
+        slots = geom_textures.capacity(engine + world, models, self.vram_rows)
         users = [("engine", engine), ("world tiles", len(self.images))]
         if records:
             users.append(("UV-baked records", geom_textures.RECORD_SLOTS * records))
         if skin is not None:
             users.append(("the player's skin", math.prod(geom_textures.slots_for(skin))))
+        users += [("the sheen map", math.prod(geom_textures.slots_for(img))) for img in sheen]
         users += [
             (f"model {k}", a * d)
-            for k, img in sorted(self.model_textures.items())
+            for k, img in sorted(model_textures.items())
             for a, d in [geom_textures.slots_for(img)]
         ]
         users += [
@@ -982,7 +1250,7 @@ def _point_faces(m: model.Model, p: geom_textures.Placed) -> model.Model:
     tpage = p.tpage & ~geom_textures.TPAGE_FLAGS
 
     def face(f: mesh.Face) -> mesh.Face:
-        if f.texture is None:
+        if f.texture is None or f.flags & mesh.FACE_SHEEN:
             return f
         uvs = tuple((p.u0 + u, p.v0 + v) for u, v in f.texture.uvs)
         return replace(f, texture=mesh.FaceTexture(p.clut, tpage, uvs))
@@ -1016,10 +1284,12 @@ def _far_colors(
     return out
 
 
-def _sky(color: Rgb, dome: bool = True) -> sky.Sky:
+def _sky(color: Rgb, dome: bool = True, meshes: list[geom_sky.SkyMesh] | None = None) -> sky.Sky:
+    """The sky: background ``color``, under the generated ``dome`` (shaded from
+    it) and modelled ``meshes``, drawn in that order."""
     r, g, b = color
-    chunks = geom_sky.dome(color, _scale(color, 0.6), _scale(color, 0.35)) if dome else []
-    return sky.Sky(b << 16 | g << 8 | r, chunks)
+    dome_ = [geom_sky.dome(color, _scale(color, 0.6), _scale(color, 0.35))] if dome else []
+    return sky.Sky(b << 16 | g << 8 | r, geom_sky.chunks(dome_ + list(meshes or [])))
 
 
 def _scale(c: Rgb, k: float) -> Rgb:
@@ -1027,21 +1297,50 @@ def _scale(c: Rgb, k: float) -> Rgb:
     return r, g, b
 
 
-ENGINE_TEXTURES = ("player", "flame", "shadow", "sprite")
+ENGINE_TEXTURES = ("player", "flame", "shadow", "sprite", "particle")
 LEVEL_TEXTURES = ENGINE_TEXTURES[1:]  # a level may override these, not the player's skin
 
 
 def _engine_textures(overrides: dict[str, Path]) -> dict[str, geom_textures.Image]:
     """Textures the engine draws besides the world's: the player's skin and the
-    archive's texture words (flame, actor shadow, sprites), from
+    archive's texture words (flame, actor shadow, sprites) and the particles', from
     ``assets/textures/engine/<name>.png`` or the level's ``overrides``."""
     expect(not set(overrides) - set(LEVEL_TEXTURES), f"only {LEVEL_TEXTURES} are per level")
     base = assets.root() / "textures/engine"
-    return {k: geom_textures.load_png(overrides.get(k, base / f"{k}.png")) for k in ENGINE_TEXTURES}
+    out = {k: geom_textures.load_png(overrides.get(k, base / f"{k}.png")) for k in ENGINE_TEXTURES}
+    # particles draw unblended: their texture's black must be see-through
+    out["particle"] = replace(out["particle"], clear=True)
+    return out
+
+
+def _sheen_map() -> geom_textures.Image:
+    """What sheen faces (``mesh.FACE_SHEEN``) draw in: u is their vertices'
+    heading (0..191, 128 a turn), v their pitch (4..124)."""
+    path = assets.root() / "textures/engine/sheen.png"
+    w, h, px = png.decode(path.read_bytes())
+    expect((w, h) == SHEEN_SIZE, f"{path}: {w} x {h}, not {SHEEN_SIZE[0]} x {SHEEN_SIZE[1]}")
+    return geom_textures.Image(w, h, [(p[0], p[1], p[2]) for p in px], corner=True)
+
+
+def _has_sheen(m: model.AnyModel) -> bool:
+    """Whether a face draws in the sheen map: a tinted one has the flag, but no texture words."""
+    sheen = mesh.FACE_SHEEN | mesh.FACE_TEXTURED
+    lists = [b for b in getattr(m, "blocks", []) if isinstance(b, model.FaceList)]
+    return any(f.flags & sheen == sheen and len(f.verts) == 3 for b in lists for f in b.faces)
+
+
+def _sheen_words(p: geom_textures.Placed) -> tuple[int, int]:
+    """The archive's secondary actor words: the map's CLUT and page (its UVs unread)."""
+    return p.clut << 16, (p.tpage & ~geom_textures.TPAGE_FLAGS | ABR_ADD) << 16
 
 
 def _words(p: UvPair) -> tuple[int, int]:
     return p.clut << 16 | p.v0 << 8 | p.u0, p.tpage << 16 | p.v1 << 8 | p.u1
+
+
+def _signed(words: tuple[int, int]) -> tuple[int, int]:
+    a, b = (w - (1 << 32) if w & 0x80000000 else w for w in words)
+    return a, b
 
 
 def _face_texture(p: UvPair) -> mesh.FaceTexture:
@@ -1056,13 +1355,43 @@ def _empty_stream() -> model.PlayerAnimStream:
     return model.PlayerAnimStream([])
 
 
+def _activation_groups(actors: list[archive.Actor]) -> list[list[int]]:
+    """The actor indices of each activation group, 0..n-1 (the original levels
+    number theirs so, one pickup list each)."""
+    groups: dict[int, list[int]] = {}
+    for k, a in enumerate(actors):
+        g = a.bytes_.get("group", NO_GROUP)
+        if g != NO_GROUP:
+            expect(g < ACTIVATION_GROUPS,
+                   f"actor {k} (type {a.type}): group {g}; 0..{ACTIVATION_GROUPS - 1} or "
+                   f"{NO_GROUP} (none)")  # fmt: skip
+            groups.setdefault(g, []).append(k)
+    n = len(groups)
+    expect(sorted(groups) == list(range(n)),
+           f"activation groups {sorted(groups)}: number them 0..{n - 1}")  # fmt: skip
+    return [groups[g] for g in range(n)]
+
+
+@cache
+def _sound_samples() -> tuple[tuple[bytes, bool], ...]:
+    """Each sound id's sample and whether it loops: the background sounds
+    (``geom.ambience``), else a one-shot tone."""
+    out = []
+    for k in range(SOUNDS):
+        make, loop = geom_ambience.VOICES.get(k, (None, False))
+        pcm = make() if make else geom_samples.tone(220.0 * (1 + k % 12) / 2, 1024)
+        out.append((geom_samples.adpcm(pcm, loop), loop))
+    return tuple(out)
+
+
 def _sounds() -> sample_bank.SampleBank:
-    """SOUNDS one-shot tones, sound id k -> entry k (ids past them -> entry 0)."""
+    """SOUNDS samples, sound id k -> entry k (ids past them -> entry 0)."""
     ids = bytes(k if k < SOUNDS else 0 for k in range(sample_bank.SOUND_IDS))
-    samples = [
-        geom_samples.adpcm(geom_samples.tone(220.0 * (1 + k % 12) / 2, 1024)) for k in range(SOUNDS)
+    samples = [data for data, _ in _sound_samples()]
+    entries = [
+        sample_bank.SampleEntry(k, int(loop), 50, 1024, 0, 0, 0)
+        for k, (_, loop) in enumerate(_sound_samples())
     ]
-    entries = [sample_bank.SampleEntry(k, 0, 50, 1024, 0, 0, 0) for k in range(SOUNDS)]
     return sample_bank.SampleBank(ids, entries, samples)
 
 

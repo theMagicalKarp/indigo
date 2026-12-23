@@ -1,0 +1,14 @@
+# The two-path runner (type 226), a capped lookout with a club: TPRUNNER_IDLE,
+# (1..3), TPRUNNER_GUARD, _KNOCKED, _REACT, TPRUNNER_ANIM_RUN, TPRUNNER_SWIPE
+# (actor_modes.h)
+anims = ["Idle", "", "", "", "Guard", "Knocked", "Guard", "Run", "Swipe"]
+hit_radius = 360
+mesh = "Runner"
+attach = ["ClubHead"]
+
+[hurt]  # its swipe's frames 4..7 strike, as the originals'
+at = "ClubHead"
+radius = 420
+anims = ["Swipe"]
+start = 4
+stop = 8

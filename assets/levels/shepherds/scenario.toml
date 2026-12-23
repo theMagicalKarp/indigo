@@ -1,0 +1,9 @@
+what = "shepherds: a shepherd guarding the yard glows when flamed but stands; charged, it is knocked away and its gem collected"
+frames = 500
+script = [[40, "up", 52], [100, "circle", 18], [126, "up+square", 60], [230, "up", 60]]
+
+[check]
+intact = [["Shepherd", 150]]  # flamed, unharmed
+seen_modes = [["Shepherd", 3]]  # SHEPHERD_KNOCKED
+gone = ["Shepherd"]
+gems = 5

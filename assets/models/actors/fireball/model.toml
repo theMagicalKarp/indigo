@@ -1,0 +1,10 @@
+# The fireball (type 237) a fireball cannon lobs: its origin is its centre
+anims = ["Fly"]
+hit_radius = 0
+mesh = "Fireball"
+attach = ["Centre"]
+
+[hurt]  # it hurts a player it meets (the originals' a 500 sphere)
+at = "Centre"
+radius = 500
+anims = ["Fly"]

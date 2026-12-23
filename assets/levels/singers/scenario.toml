@@ -1,0 +1,9 @@
+what = "singers: a singing path walker walks its ring as the player comes near; charged, it sings (unhurt) while the gate behind it sinks, the player runs past it through where the gate stood, and its song ends"
+frames = 900
+script = [[40, "up", 60], [120, "square", 50], [250, "up", 150]]  # walk up, charge it, run on
+
+[check]
+# SINGER_TURN, _WALK, _STRUCK, _SING, _SING_END (the gate plays back), _SETTLE
+seen_modes = [["Singer", 1], ["Singer", 3], ["Singer", 8], ["Singer", 9], ["Singer", 10], ["Singer", 12]]
+intact = [["Singer", 875]]
+x_between = ["Gate.max", "Ground.max"]

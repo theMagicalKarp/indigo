@@ -1,0 +1,9 @@
+what = "gated updraft: a whirlwind waiting on a gem (its `owner`) lets the player run through it; once they collect the gem beyond it, running back into it lifts them onto the ledge"
+frames = 900
+# run through the shut whirlwind over the gem to the ledge's foot; run back into it
+script = [[40, "up", 150], [200, "down", 120]]
+end_z = "Ledge.top"
+
+[check]
+seen_states = ["LIFT", "GLIDE"]
+gems = 1

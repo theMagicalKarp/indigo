@@ -1,0 +1,7 @@
+# The gem tosser (type 205), a seal holding its flippers up under the gem
+# spinning overhead: OTHROW_HOLD, OTHROW_HIT (charged: it tosses the gem)
+# (actor_modes.h)
+anims = ["Hold", "Toss"]
+hit_radius = 300
+mesh = "GemTosser"
+solid = false  # the player passes it (the originals' sphere is a mere 128)

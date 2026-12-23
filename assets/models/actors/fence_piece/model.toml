@@ -1,0 +1,4 @@
+# A burst fence guard's piece (type 215): its code picks animation 0..5 by
+# piece; each here is the same picket
+anims = ["", "", "", "", "", ""]
+hit_radius = 0

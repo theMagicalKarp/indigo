@@ -1,0 +1,9 @@
+what = "loot thieves (host 64), brought out by a turning fan's animation: one flies in overhead and round its loop; the other darts about its little ring till the player flames it down and has its vault key, which opens the gate they walk through"
+frames = 1000
+script = [[150, "up", 40], [215, "circle", 12], [330, "up", 260], [680, "up", 260]]
+
+[check]
+seen_modes = [["Sneak", 1]]
+gone = ["Sneak", "Key"]
+intact = [["Flyer", 1000]]
+x_between = ["Gate.max", "Beyond"]

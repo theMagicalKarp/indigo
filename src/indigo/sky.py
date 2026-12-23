@@ -14,6 +14,14 @@ Sky chunk (offsets in bytes):
     0x14  ``tail`` word (-1 on disc; read but its value is ignored)
     0x18  vertex words (``x:11 | y:11 | z:10`` like world chunks), colour words, 2-word faces
 
+The words are in the GTE's camera-space input frame, where world ``(x, y, z)``
+(+z up) is ``(-y, -z, x)``: the "centre" is that frame's point (on the
+original skies, on the sphere of 1024 in the chunk's direction), and
+``EmitSkyMesh`` skips the chunk unless the centre lies more than ``radius``
+deep in front of the camera (so ``radius`` is a cull depth, not a size); a
+vertex is world ``(origin x + x, y - origin y, z - origin z)``.
+``geom.sky`` builds chunks in it.
+
 Colour words carry the GPU command byte of a gouraud triangle (0x30) on top
 of 0xBBGGRR; ``EmitSkyMesh`` copies them straight into primitives.
 

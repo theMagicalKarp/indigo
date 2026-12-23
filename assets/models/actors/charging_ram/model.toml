@@ -1,0 +1,14 @@
+# The charging ram (type 46), a horned ram: CRAM_GRAZE, CRAM_BUTT (plays out;
+# its horns knock the player back), CRAM_WATCH, CRAM_BUTT_WATCH, CRAM_KNOCKED
+# (plays out, then it bursts), CRAM_CHARGE (also walking home), CRAM_REAR (it
+# charges from frame 3) (actor_modes.h)
+anims = ["Graze", "Butt", "Watch", "Butt", "Knocked", "Charge", "Rear"]
+hit_radius = 420
+mesh = "ChargingRam"
+attach = ["Horns"]
+
+[hurt]  # its horns through a butt
+at = "Horns"
+radius = 400
+anims = ["Butt"]
+event = "knockback"

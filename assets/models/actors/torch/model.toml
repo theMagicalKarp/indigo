@@ -1,0 +1,4 @@
+# A burning torch on a stake: a static prop (types 64, 74).
+anims = ["Idle"]
+hit_radius = 160
+mesh = "Torch"

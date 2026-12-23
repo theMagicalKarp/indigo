@@ -1,0 +1,7 @@
+# The grabber (type 476), a bog creature with clawed arms: GRABBER_ANIM_LURK
+# (frames 0..0xF loop, it rises from 0x1C), _EMERGE, _REACH, _MOVE, _CARRY,
+# _THROW (the player flies free at 0x29), (6), _THROW_SHORT (at 0x10), _DEVOUR,
+# _HIT, _HUSK (actor_modes.h)
+anims = ["Lurk", "Emerge", "Reach", "Move", "Carry", "Throw", "Recover", "ThrowShort", "Devour", "Hit", "Husk"]
+hit_radius = 560
+mesh = "Grabber"

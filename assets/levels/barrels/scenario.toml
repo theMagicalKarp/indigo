@@ -1,0 +1,15 @@
+what = "barrels: a quay (host 61): the player charges a floating barrel, which bursts and its blast knocks them back (a health); flamed, a second shakes a while and bursts, its blast bursting the one beside it; another floats out on the deep water"
+frames = 500
+script = [
+  [40, "up", 40],         # run up to the first barrel
+  [80, "up+square", 30],  # charge it: it bursts, its blast knocks the player back
+  [160, "up", 65],        # on up to the second
+  [240, "circle", 20],    # flame it: it shakes, bursts and bursts its neighbour
+]
+
+[check]
+seen_modes = [["Flamed", 1], ["Charged", 3]]  # FLOATBARREL_FUSE, _BLAST
+health_at = [[100, 3], [150, 2]]  # the first one's blast
+intact = [["Flamed", 300], ["Neighbour", 300], ["Floater", 500]]
+gone = ["Charged", "Flamed", "Neighbour"]
+health = 2

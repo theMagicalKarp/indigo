@@ -1,0 +1,5 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[lungers]  # its leaps are timed by random draws, which come out otherwise here
+script = [[36, "up", 84], [246, "up", 20], [326, "up+circle", 20], [426, "down+circle", 25]]

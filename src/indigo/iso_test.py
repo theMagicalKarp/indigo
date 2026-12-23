@@ -67,7 +67,7 @@ def test_fill_rebuilds_a_blank_disc_into_the_emulator_one(tmp_path: Path) -> Non
     full = level_slots | {9: overlays[0], 13: overlays[2]}
     want = iso.write(EXE, iso.wad(full), tmp_path / "full")
     cue = iso.write(None, iso.wad(level_slots), tmp_path / "blank")
-    iso.fill(cue, EXE, overlays.__getitem__)
+    iso.fill(cue, EXE, lambda index: overlays[index or 0])
     assert disc.cue_bin(cue).read_bytes() == disc.cue_bin(want).read_bytes()
 
 

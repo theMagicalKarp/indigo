@@ -1,0 +1,11 @@
+what = "bobbers: a flight level (host 55): a bobbing flight target bobs across the player's line ahead; flamed, it is struck, throws off its pinwheel, pays its time bonus, falls and splashes; another bobs off to the side, starting at the bottom of its bob (`phase` 240)"
+frames = 600
+script = [[250, "circle", 20]]  # flame the target bobbing ahead
+
+[check]
+tally = [1]  # the bobbing targets' class
+seen_modes = [["Bobber", 1], ["Bobber", 2]]  # FTARGET_STRUCK, _SPENT
+gone = ["Bobber"]  # landed, splashed and gone
+intact = [["Drifter", 600]]
+clock = [12, 14]  # 20 s, less the run, plus its 3 s bonus (about 10 s left without it)
+state = "FLY"

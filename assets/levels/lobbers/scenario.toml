@@ -1,0 +1,9 @@
+what = "lobbers: a bomb lobber lobs bombs at the player walking up, and one hurts them; flamed, it is knocked away and its gem collected"
+frames = 500
+script = [[40, "up", 200], [260, "circle", 20]]  # walk up to it, then flame it
+
+[check]
+seen_modes = [["Lobber", 1], ["Lobber", 2]]  # BLOBBER_LOB, BLOBBER_KNOCKED
+health_at = [[75, 3], [125, 2]]  # a bomb on the way up
+gone = ["Lobber"]
+gems = 5

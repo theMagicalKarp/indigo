@@ -1,0 +1,5 @@
+# The breakable wall (type 136): BWALL_ANIM_PLAIN, BWALL_ANIM_ARMORED
+# (actor_modes.h); its base 0.4 m below its empty, where its parts (type 132,
+# the `wall_part` asset) stand across it to take the hits
+anims = ["", ""]
+hit_radius = 0

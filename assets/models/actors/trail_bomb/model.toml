@@ -1,0 +1,4 @@
+# A bomb the warlord throws (type 169), trailing a ribbon
+anims = ["Spin"]
+hit_radius = 0
+mesh = "TrailBomb"

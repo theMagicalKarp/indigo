@@ -1,0 +1,14 @@
+# The hooded guard (type 370), a hooded club-wielder: SGUARD_ANIM_IDLE, _CHASE
+# (its run), _ROUSE, _KNOCKED (it jumps to frame 0xD on landing),
+# SGUARD_ANIM_STANCE, _SWIPE (frames 4..8 strike), _FALL, (7) (actor_modes.h)
+anims = ["Idle", "Run", "Rouse", "Knocked", "Stance", "Swipe", "Fall", "Stance"]
+hit_radius = 420
+mesh = "HoodedGuard"
+attach = ["ClubHead"]
+
+[hurt]  # its swipe's frames 4..8
+at = "ClubHead"
+radius = 700
+anims = ["Swipe"]
+start = 4
+stop = 9

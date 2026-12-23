@@ -20,6 +20,7 @@
 	],
 	"materials":[
 		{
+			"extras":{"indigo_tint":true},
 			"name":"Steel",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -33,6 +34,7 @@
 			}
 		},
 		{
+			"extras":{"indigo_tint":true},
 			"name":"Rivets",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[

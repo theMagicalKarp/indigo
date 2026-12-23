@@ -1,0 +1,6 @@
+# The swooper (type 230), a vulture: (0, hovering at home), SWOOP_ANIM_LAUNCH
+# (it holds still until frame 0xB: keep it longer), SWOOP_ANIM_FLY, (3,
+# unused), SWOOP_ANIM_KNOCKED (plays out, then it bursts) (actor_modes.h)
+anims = ["Hover", "Launch", "Fly", "", "Knocked"]
+hit_radius = 420
+mesh = "Swooper"

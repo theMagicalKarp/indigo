@@ -1,0 +1,5 @@
+# A struck lantern's flame (type 124): LFLAME_STRIKE, _CLOSE (each plays out,
+# then it is gone)
+anims = ["Strike", "Close"]
+hit_radius = 0
+mesh = "LanternFlame"

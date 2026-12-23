@@ -1,0 +1,6 @@
+# The roaming ram (type 466), a woolly ram: RAM_GRAZE, RAM_WANDER,
+# RAM_QUIET_KNOCKED, RAM_KNOCKED (plays out, then it bursts), RAM_TRAPPED
+# (loops back from frame 0xF) (actor_modes.h)
+anims = ["Graze", "Walk", "Knocked", "Knocked", "Trapped"]
+hit_radius = 420
+mesh = "RoamingRam"

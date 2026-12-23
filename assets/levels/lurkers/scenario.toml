@@ -1,0 +1,11 @@
+what = "lurkers: a lurker (host 42) lashes its tongue at the player walking up (a health); charged, it is knocked away and its gem collected; another hops between its points up the field"
+frames = 600
+# walk up into its lash; charge it
+script = [[40, "up", 40], [200, "up+square", 40]]
+
+[check]
+# LURKER_LASH, _KNOCKED; the other's LURKER_HOP
+seen_modes = [["Lurker", 20], ["Lurker", 2], ["Hopper", 11]]
+seen_states = ["HURT"]
+gone = ["Lurker"]
+gems = 5

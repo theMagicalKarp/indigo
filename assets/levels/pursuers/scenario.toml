@@ -1,0 +1,12 @@
+what = "pursuers: a chasing path guard (host 52) standing guard sees the player walking up, chases and lunges at them, its spear costing a health; flamed, it is knocked away and its gem collected, while another walks its ring at the far end"
+frames = 400
+script = [[40, "up", 72], [170, "circle", 25]]  # walk up to it; once hurt, flame it
+
+[check]
+# CPGUARD_ATTACK (only a chase leads there), _KNOCKED; the far one patrols
+seen_modes = [["Sentry", 3], ["Sentry", 4], ["Patroller", 0]]
+health_at = [[125, 3], [150, 2]]
+intact = [["Patroller", 400]]
+gone = ["Sentry"]
+gems = 5
+health = 2

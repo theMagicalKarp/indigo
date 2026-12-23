@@ -1,0 +1,5 @@
+# The companion (type 120, ACTOR_TYPE_SPARX), in every level: SPARX_ANIM_GREEN, _BLUE, _GOLD
+# (actor_modes.h), each followed by its catch, which reaches frame 7
+anims = ["Hover", "Catch", "Hover", "Catch", "Hover", "Catch"]
+hit_radius = 0
+mesh = "Companion"

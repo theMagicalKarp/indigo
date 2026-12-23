@@ -1,0 +1,17 @@
+what = "superflame: a flame leaves an armored wall standing; a superflame giver grants the superflame, the player's breath blows the wall apart and shatters a rock"
+frames = 750
+script = [
+  [40, "circle", 30],   # flame the armored wall ahead: it stands
+  [120, "down", 40],    # turn to the giver behind: it flies in, casts and grants the superflame;
+                        # the player turns back to the wall and breathes, blowing it apart
+  [480, "up", 45],      # on to the rock
+  [560, "circle", 30],  # superflame it: it shatters
+  [640, "up", 40],      # over its gem 5
+]
+
+[check]
+seen_modes = [["Giver", 1], ["Giver", 2]]  # SFGIVER_GRANT, SFGIVER_RETURN
+intact = [["Wall", 150], ["Rock", 550]]
+gone = ["Wall", "Rock"]
+gems = 5
+superflame = true

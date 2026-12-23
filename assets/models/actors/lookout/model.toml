@@ -1,0 +1,6 @@
+# The horn lookout (type 372), a horn-blower: GLOOK_WATCH, GLOOK_ANIM_FIDGET,
+# _IDLE, (3), _STAND, _WATCH_ALT, GLOOK_SWIPE (its code pushes on frame 3),
+# _KNOCKED, GLOOK_ANIM_CALL (its guard wakes on frame 5) (actor_modes.h)
+anims = ["Watch", "Fidget", "Idle", "", "Stand", "Watch", "Swipe", "Knocked", "Call"]
+hit_radius = 400
+mesh = "Lookout"

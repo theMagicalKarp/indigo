@@ -1,0 +1,10 @@
+what = "fence break: a supercharge off a booster ramp bursts a fence guard (host 53), waking to it, into its six pieces"
+frames = 400
+script = [[40, "up+square", 150]]
+end_z = "Ground.top"
+
+[check]
+seen_states = ["SUPERCHARGE"]
+seen_modes = [["Guard", 2]]  # FGUARD_WATCH
+gone = ["Guard"]
+health = 3

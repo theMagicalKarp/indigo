@@ -1,0 +1,8 @@
+what = "chunk operators: the player walking up brings a chunk operator (host 32) to sink the gate it `drives`, and walks through; another rides the lift it keeps going"
+frames = 450
+script = [[40, "up", 260]]
+
+[check]
+# CHUNKOP_WAIT, _START; the rider's _RUN
+seen_modes = [["Operator", 0], ["Operator", 2], ["Rider", 1]]
+x_between = ["Gate.max", 100000]

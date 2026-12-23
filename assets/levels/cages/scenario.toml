@@ -1,0 +1,12 @@
+what = "cages: the player charges three sinking blocks (host 52), each freeing the escort it cages; the escorts fly to the gated whirlwind and ring it, then break away as the player nears, and the whirlwind lifts the player onto the ledge"
+frames = 800
+script = [
+  [40, "up+square", 400],  # charge through the three cages and on through the gated whirlwind
+  [520, "down", 80],       # the formation has broken away: back into the whirlwind
+]
+end_z = "Ledge.top"
+
+[check]
+seen_modes = [["Lead", 1], ["Lead", 3], ["Lead", 4], ["WingA", 4], ["WingB", 4], ["LeadCage", 1]]
+gone = ["LeadCage", "WingACage", "WingBCage", "Lead", "WingA", "WingB"]
+seen_states = ["LIFT", "GLIDE"]

@@ -1,0 +1,10 @@
+what = "The jester (host 54): his rock hits the player, who chases him from place to place, flaming him where he stands his ground; two gates sink as he goes, and at the last place he bursts"
+frames = 1000
+script = [[90, "up", 255], [348, "circle", 12], [420, "up", 125], [550, "circle", 12], [640, "up", 140], [785, "circle", 12]]
+
+[check]
+# JACQUES_THROW, _HOP, _DEFEATED
+seen_modes = [["Jester", 2], ["Jester", 10], ["Jester", 3]]
+health = 2
+gone = ["Jester"]
+x_between = ["GateB.max", 99328]

@@ -43,7 +43,7 @@ face/colour offsets point into the player's resident model in ``pete``.
 from __future__ import annotations
 
 import struct
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from indigo import mesh
@@ -109,8 +109,10 @@ class ActorFrame:
     patches: int | None = None  # FacePatches block
     sound: int = -1  # signed Model.m_Sounds index, < 0 none
     shadow: int = 0
-    collision: int = 0  # Model.m_CollisionModels index
-    aux: int = 0  # word 0 bits 21..23
+    collision: int = 0  # word 1 bits 21..23 (the originals' 3..7; not the collision slot)
+    # word 0 bits 21..23: the frame's Model.m_CollisionModels index, which
+    # RefreshActorDerivedState loads into Actor.collision
+    aux: int = 0
 
 
 @dataclass
@@ -562,6 +564,41 @@ def _layout(m: Model) -> tuple[list[bytes | None], dict[int, int], list[int]]:
         elif raw is not None:
             p += len(raw)
     return body, n_full, offs
+
+
+def first_frames(m: Model) -> Model:
+    """``m`` with each actor animation cut to its first frame, dropping the
+    blocks only its later frames used."""
+    blocks: list[Block] = [
+        replace(b, frames=b.frames[:1]) if isinstance(b, ActorAnim) else b for b in m.blocks
+    ]
+    used = {m.data} | {a for a in m.anims if a is not None}
+    used |= {c.block for c in m.collision if c is not None}
+    for b in blocks:
+        expect(not isinstance(b, PlayerAnim), "a player animation keeps its frames")
+        if isinstance(b, ActorAnim):
+            used |= {b.faces, b.colors} | {k for k in (b.far_faces, b.far_colors) if k is not None}
+            for fr in b.frames:
+                used |= {fr.verts} | ({fr.patches} if fr.patches is not None else set())
+    new = {old: k for k, old in enumerate(sorted(used))}
+
+    def at(k: int | None) -> int | None:
+        return None if k is None else new[k]
+
+    def remapped(b: Block) -> Block:
+        if not isinstance(b, ActorAnim):
+            return b
+        frames = [replace(fr, verts=new[fr.verts], patches=at(fr.patches)) for fr in b.frames]
+        return replace(b, faces=new[b.faces], colors=new[b.colors], far_faces=at(b.far_faces),
+                       far_colors=at(b.far_colors), frames=frames)  # fmt: skip
+
+    return Model(
+        m.sounds,
+        [None if c is None else replace(c, block=new[c.block]) for c in m.collision],
+        [at(a) for a in m.anims],
+        new[m.data],
+        [remapped(blocks[k]) for k in sorted(used)],
+    )
 
 
 def data_offsets(m: Model) -> list[int]:

@@ -1,0 +1,15 @@
+what = "balloons: a green (host 60): the player walks up to the balloonist, who offers a flight; they pick the second hub on his roster, ride his balloon up, and the airfield (level 20) streams in, where the balloon comes down and sets them on its spawn"
+frames = 1600
+levels = ["airfield"]
+end_z = 55020  # the airfield's spawn: 8020 below where a flight to level 20 arrives
+script = [
+  [40, "up", 70],        # walk up to the balloonist: he talks, then shows his roster
+  [300, "down", 4],      # the roster: past "stay here" and level 10
+  [340, "down", 4],
+  [400, "cross", 4],     # fly to level 20: board, lift off, stream, come down, land
+]
+
+[check]
+seen_gamestates = ["ACTOR_CUTSCENE"]
+level = 20
+x_between = [127300, 127500]  # set down where a flight to level 20 lands, its spawn

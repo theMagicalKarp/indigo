@@ -1,0 +1,7 @@
+what = "fleeing walkers: a fleeing walker (host 32) paces its route up the field; the player walking up within its range sends it scurrying at them, bumping them (a health each time it reaches them)"
+frames = 400
+script = [[40, "up", 60]]
+
+[check]
+seen_modes = [["Walker", 1], ["Walker", 3]]  # FLEEWALK_STAND, _FLEE
+health = 1

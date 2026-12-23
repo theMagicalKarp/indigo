@@ -1,0 +1,7 @@
+# The burst gunner (type 145), a hatted gunner with a blunderbuss: BURSTGUN_WATCH,
+# (1), _WALK, _FIRE (shots from attach point 0 on frames 0x10..0x19),
+# _KNOCKED (actor_modes.h)
+anims = ["Watch", "", "Walk", "Fire", "Knocked"]
+hit_radius = 380
+mesh = "Gunner"
+attach = ["Muzzle"]

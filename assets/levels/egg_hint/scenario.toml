@@ -1,0 +1,21 @@
+what = "egg hint: talked to again, level 30's balloonist, short of 5 eggs, tells of an egg thief and offers a flight to its level (here 22, which the disc lacks: a way station)"
+frames = 2800
+end_z = 16631  # 8020 below where a flight to level 22 arrives
+script = [
+  [40, "up", 70],     # walk up: he asks for 5 eggs over two pages, then shows his roster
+  [300, "cross", 4],
+  [450, "cross", 4],
+  [600, "cross", 4],  # "stay here"
+  [680, "down", 80],  # out of his sight and back
+  [854, "up", 100], # when he walks back decides which hint he draws
+  [1090, "cross", 4], # still short: the hint
+  [1230, "cross", 4],
+  [1370, "cross", 4], # fly there?
+  [1490, "up", 4],    # yes
+  [1550, "cross", 4],
+]
+
+[check]
+seen_gamestates = ["ACTOR_CUTSCENE"]
+level = 22
+x_between = [146400, 146500]  # set down where a flight to level 22 lands
