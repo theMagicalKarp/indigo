@@ -227,6 +227,8 @@ def motion_steps(
     flag (``CHUNK_ANIM_BRANCH``), then goes on; every other step's alt next is
     its next, so a set BRANCH changes nothing else. ``counts`` gives how many
     steps each segment takes instead."""
+    expect(not counts or len(counts) >= len(segments),
+           f"counts has {len(counts)} entries for {len(segments)} segments")  # fmt: skip
     steps: list[archive.Step] = []
     loops: list[tuple[int, int]] = []  # (first step, last step) of each hold
     for seg, (a, b, ticks) in enumerate(segments):
@@ -945,8 +947,8 @@ class Level:
             actors,
             POOL_RESERVE,
             archive.StateHeap(heap, [p for p, _ in self.pointers], [a for _, a in self.pointers]),
-            groups := _activation_groups(actors),
-            list(range(len(groups))),
+            act_groups := _activation_groups(actors),
+            list(range(len(act_groups))),
         )
         world = bundle.WorldBundle(
             packed.textures[n:],
@@ -979,7 +981,8 @@ class Level:
             at = (r.clut, r.tpage & ~geom_textures.TPAGE_FLAGS, r.u0, r.v0)
         kinds = [actor_kinds.KINDS[t] for t in {a.type for a in actors} & set(actor_kinds.KINDS)]
         for t in sorted({k.stand_in for k in kinds if k.stand_in is not None}):
-            models.append(level.StreamedModel(t, _stand_in(player_model, at)))
+            if t not in models_:
+                models.append(level.StreamedModel(t, _stand_in(player_model, at)))
         chunks_ = []
         if self.rescues:
             stand_in = _stand_in(player_model, at)

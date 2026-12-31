@@ -38,7 +38,7 @@ def count(level_id: int, actors: Iterable[Actor]) -> Finds:
     for a in actors:
         drop = a.bytes_.get("drop_kind", DROP_NONE)
         wisps += a.type == actor_kinds.WISP_STATUE
-        eggs += a.type == actor_kinds.EGG_THIEF and drop == actor_kinds.DRAGON_EGG
+        eggs += a.type == actor_kinds.EGG_THIEF and (drop & DROP_TYPE) == actor_kinds.DRAGON_EGG
         gems += GEM_WORTH.get(a.type, 0)
         gems += GEM_WORTH.get(drop & DROP_TYPE, 0) if drop != DROP_NONE else 0
         kind = actor_kinds.KINDS.get(a.type)

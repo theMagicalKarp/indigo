@@ -153,8 +153,11 @@ def load(path: Path | None = None) -> World:
     finale = assets.root() / "endings" / str(doc["ending"])
     expect((finale / "scene.gltf").is_file(), f"{path}: no asset ending {doc['ending']!r}")
     complete = doc.get("complete", [])
-    expect(isinstance(complete, list) and set(complete) <= set(WORLDS),
-           f"{path}: complete: want a list of worlds, 1 to 6")  # fmt: skip
+    expect(
+        isinstance(complete, list)
+        and all(isinstance(w, int) and not isinstance(w, bool) and w in WORLDS for w in complete),
+        f"{path}: complete: want a list of worlds, 1 to 6",
+    )
     local = doc.get("local", {})
     expect(isinstance(local, dict) and all(isinstance(v, str) and v for v in local.values()),
            f'{path}: local: want a reason for each scenario: name = "why"')  # fmt: skip
@@ -172,7 +175,10 @@ def _place(path: Path, key: str, entry: object) -> Place:
     for what in sorted(set(entry) & set(ADDED)):
         at = entry[what]
         expect(
-            isinstance(at, list) and len(at) == 3, f"{path}: level {key}: {what}: want [x, y, z]"
+            isinstance(at, list)
+            and len(at) == 3
+            and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in at),
+            f"{path}: level {key}: {what}: want [x, y, z]",
         )
         added[what] = (float(at[0]), float(at[1]), float(at[2]))
     return Place(scene, added)
@@ -356,16 +362,26 @@ def load_links(path: Path | None = None) -> dict[str, dict[int, Link]]:
     expect(not unknown, f"{path}: unknown keys {unknown}")
     out: dict[str, dict[int, Link]] = {kind: {} for kind in LINKS}
     for kind, links in doc.items():
+        expect(isinstance(links, dict), f"{path}: {kind}: want a table of links")
         levels = {str(k): k for k in LINKS[kind]}
         for key, link in links.items():
             expect(key in levels, f"{path}: {kind}: no such link to level {key!r}")
             allowed = {"script", "frames"} | ({"start"} if kind == "portals" else set())
-            expect("script" in link and set(link) <= allowed,
+            expect(isinstance(link, dict) and "script" in link and set(link) <= allowed,
                    f"{path}: {kind} {key}: want a script, at most {sorted(allowed)}")  # fmt: skip
-            start = int(link["start"]) if "start" in link else None
+            start = link.get("start")
+            expect(
+                start is None or (isinstance(start, int) and not isinstance(start, bool)),
+                f"{path}: {kind} {key}: start: want a level id",
+            )
             expect(start is None or start in LEVEL_IDS, f"{path}: {kind} {key}: no level {start}")
+            frames = link.get("frames", LINK_FRAMES)
+            expect(
+                isinstance(frames, int) and not isinstance(frames, bool),
+                f"{path}: {kind} {key}: frames: want an integer",
+            )
             script = run.parse_script(link["script"], f"{path}: {kind} {key}")
-            out[kind][levels[key]] = Link(script, int(link.get("frames", LINK_FRAMES)), start)
+            out[kind][levels[key]] = Link(script, frames, start)
     return out
 
 
@@ -382,11 +398,13 @@ def back_at(r: RunResult, level_id: int, hub: Level) -> list[str]:
     if not arrived:
         return []  # ``ended_in`` says so
     x, y, _ = arrived[0].pos
-    away = {}
+    away: dict[int, float] = {}
     for p in hub.portals:
         n = len(p.points)
         at = (sum(q[0] for q in p.points) / n, sum(q[1] for q in p.points) / n)
-        away[p.level_id] = math.dist((x, y), at)
+        d = math.dist((x, y), at)
+        if p.level_id not in away or d < away[p.level_id]:
+            away[p.level_id] = d
     if level_id not in away:
         return [f"level {hub.level_id} has no portal to level {level_id}"]
     nearest = min(away, key=lambda k: away[k])
@@ -483,11 +501,19 @@ def areas(level_ids: list[int], names: list[str] | None = None) -> None:
     _play("area(s)", plays)
 
 
-def _area_plays(level_ids: list[int], names: list[str] | None = None) -> list[Play]:
+def _area_plays(
+    level_ids: list[int],
+    names: list[str] | None = None,
+    scenes: dict[int, Imported] | None = None,
+) -> list[Play]:
     world = load()
     ids = level_ids or sorted(world.levels)
     wanted = {*ids, *(k // 10 * 10 for k in ids)}
-    imported = {k: import_scene(k, world.levels[k]) for k in sorted(wanted)}
+    imported = (
+        {k: scenes[k] for k in sorted(wanted)}
+        if scenes is not None
+        else {k: import_scene(k, world.levels[k]) for k in sorted(wanted)}
+    )
     ids = [k for k in ids if imported[k].areas]
     kept = sorted({*ids, *(k // 10 * 10 for k in ids)})
     with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
@@ -544,22 +570,45 @@ def load_tour(path: Path | None = None) -> dict[int, Leg]:
     expect(not unknown, f"{path}: unknown keys {unknown}")
     out = {}
     numbers = {str(k): k for k in LEGS}
-    for key, leg in doc.get("legs", {}).items():
+    legs_raw = doc.get("legs", {})
+    expect(isinstance(legs_raw, dict), f"{path}: legs: want a table of legs")
+    for key, leg in legs_raw.items():
         expect(key in numbers, f"{path}: legs: no leg {key!r}")
-        expect({"script", "frames", "to"} <= set(leg) <= LEG_KEYS,
+        expect(isinstance(leg, dict) and {"script", "frames", "to"} <= set(leg) <= LEG_KEYS,
                f"{path}: leg {key}: want a script, frames and to; found, but, check")  # fmt: skip
-        expect(leg["to"] in LEVEL_IDS, f"{path}: leg {key}: to: no level {leg['to']}")
+        to = leg["to"]
+        expect(isinstance(to, int) and not isinstance(to, bool) and to in LEVEL_IDS,
+               f"{path}: leg {key}: to: no level {to}")  # fmt: skip
+        frames = leg["frames"]
+        expect(isinstance(frames, int) and not isinstance(frames, bool),
+               f"{path}: leg {key}: frames: want an integer")  # fmt: skip
         found = leg.get("found", [])
-        expect(isinstance(found, list) and set(found) <= set(range(1, numbers[key])),
-               f"{path}: leg {key}: found: want a list of worlds before it")  # fmt: skip
+        expect(
+            isinstance(found, list)
+            and all(
+                isinstance(w, int) and not isinstance(w, bool) and w in range(1, numbers[key])
+                for w in found
+            ),
+            f"{path}: leg {key}: found: want a list of worlds before it",
+        )
         but = leg.get("but", [])
-        expect(isinstance(but, list) and all(k in LEVEL_IDS and k // 10 in found for k in but),
-               f"{path}: leg {key}: but: want a list of levels of the worlds found")  # fmt: skip
+        expect(
+            isinstance(but, list)
+            and all(
+                isinstance(k, int)
+                and not isinstance(k, bool)
+                and k in LEVEL_IDS
+                and k // 10 in found
+                for k in but
+            ),
+            f"{path}: leg {key}: but: want a list of levels of the worlds found",
+        )
         checks = leg.get("check", {})
+        expect(isinstance(checks, dict), f"{path}: leg {key}: check: want a table")
         unknown = sorted(set(checks) - LEG_CHECKS)
         expect(not unknown, f"{path}: leg {key}: unknown checks {unknown}")
         script = run.parse_script(leg["script"], f"{path}: leg {key}")
-        out[numbers[key]] = Leg(script, int(leg["frames"]), leg["to"], found, but, checks)
+        out[numbers[key]] = Leg(script, frames, to, found, but, checks)
     return out
 
 
@@ -581,10 +630,17 @@ def tour(numbers: list[int]) -> None:
     _play("leg(s)", plays)
 
 
-def _leg_plays(cue: Path, numbers: list[int]) -> list[Play]:
+def _leg_plays(
+    cue: Path, numbers: list[int], scenes: dict[int, Imported] | None = None
+) -> list[Play]:
     legs = load_tour()
     levels = load().levels
-    hubs = {k: import_scene(leg_start(k), levels[leg_start(k)]) for k in numbers or sorted(legs)}
+    hubs = {
+        k: scenes[leg_start(k)]
+        if scenes is not None
+        else import_scene(leg_start(k), levels[leg_start(k)])
+        for k in numbers or sorted(legs)
+    }
     z = _spawn_z()
 
     def problems(leg: Leg, hub: Imported, r: RunResult) -> list[str]:
@@ -607,13 +663,15 @@ def test() -> None:
     and ``tour``."""
     config.resolve("native")
     try:
-        levels = import_levels(load())
+        world = load()
+        scenes = {k: import_scene(k, place) for k, place in world.levels.items()}
+        levels = {k: imp.level for k, imp in scenes.items()}
         cue = build(levels)
         plays = [
-            *_leg_plays(cue, []),  # the longest first
+            *_leg_plays(cue, [], scenes),  # the longest first
             *_link_plays(cue, levels, []),
             *_check_plays(cue, []),
-            *_area_plays([]),
+            *_area_plays([], scenes=scenes),
         ]
     except FormatError as e:
         sys.exit(f"indigo world: {e}")

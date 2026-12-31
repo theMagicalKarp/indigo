@@ -105,6 +105,7 @@ def load(name: str) -> tuple[gltf.Gltf, ModelSpec]:
     expect(not unknown, f"{toml}: unknown keys {unknown}")
     hurts = []
     tables = doc.get("hurt", [])
+    expect(isinstance(tables, (dict, list)), f"{toml}: hurt must be a table or list of tables")
     for h in [tables] if isinstance(tables, dict) else tables:
         takes = f"{sorted(HURT_KEYS)}, optionally {sorted(HURT_OPTIONAL)}"
         expect(isinstance(h, dict) and HURT_KEYS <= set(h) <= HURT_KEYS | HURT_OPTIONAL,
@@ -118,6 +119,7 @@ def load(name: str) -> tuple[gltf.Gltf, ModelSpec]:
                f"{toml}: hurt event {hurt.event!r}; one of {sorted(HURT_EVENTS)}")  # fmt: skip
         hurts.append(hurt)
     bodies = doc.get("body", [])
+    expect(isinstance(bodies, (dict, list)), f"{toml}: body must be a table or list of tables")
     for b in [bodies] if isinstance(bodies, dict) else bodies:
         expect(
             isinstance(b, dict) and set(b) == BODY_KEYS, f"{toml}: body takes {sorted(BODY_KEYS)}"
@@ -134,8 +136,18 @@ def load(name: str) -> tuple[gltf.Gltf, ModelSpec]:
            f"{toml}: {len(hurts)} hurt spheres, bodies; at most {COLLISION_SLOTS - 1}")  # fmt: skip
     height, span = doc.get("hit_height"), None
     if height is not None:
-        top, bottom = height if isinstance(height, list) else (height, -height)
-        span = (int(top), int(bottom))
+        if isinstance(height, list):
+            expect(
+                len(height) == 2
+                and all(isinstance(v, int) and not isinstance(v, bool) for v in height),
+                f"{toml}: hit_height {height}",
+            )
+            top, bottom = height
+        else:
+            expect(isinstance(height, int) and not isinstance(height, bool),
+                   f"{toml}: hit_height {height}")  # fmt: skip
+            top, bottom = height, -height
+        span = (top, bottom)
         expect(-0x8000 <= span[1] < span[0] < 0x8000, f"{toml}: hit_height {height}")
         expect(int(doc.get("hit_radius", 0)) > 0, f"{toml}: hit_height needs a hit_radius")
     spec = ModelSpec(

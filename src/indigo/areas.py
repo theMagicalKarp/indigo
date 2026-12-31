@@ -96,7 +96,7 @@ def expand(g: gltf.Gltf, level_id: int) -> tuple[gltf.Gltf, dict[str, Area]]:
         expect(turned < UNMOVED, f"{what}: an area is only moved: clear its rotation and scale")
         expect(not node.children, f"{what}: an area's empty has no children")
         areas[name] = _include(out, k, name, _opened(gltf.load(path), node.extras, what), level_id)
-    _check_once(out, areas)
+    _check_once(out)
     return out, areas
 
 
@@ -118,15 +118,26 @@ def _opened(g: gltf.Gltf, extras: dict, what: str) -> gltf.Gltf:
         if n.mesh is None or k in moving or node_role(n) not in (None, "render", "collision"):
             continue
         prims = g.meshes[n.mesh][1]
-        placed[k] = [[way * p[axis] for p in g.posed_positions(k, prim, pose, world)]
-                     for prim in prims]  # fmt: skip
-    edge = max((v for prims in placed.values() for at in prims for v in at), default=0.0)
+        placed[k] = [g.posed_positions(k, prim, pose, world) for prim in prims]
+    edge = max(
+        (way * p[axis] for prims in placed.values() for pts in prims for p in pts), default=0.0
+    )
+
+    def along_edge(pts: list[tuple[float, float, float]], t: tuple[int, int, int]) -> bool:
+        if min(way * pts[i][axis] for i in t) < edge - ON_EDGE:
+            return False
+        a, b, c = pts[t[0]], pts[t[1]], pts[t[2]]
+        ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+        vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+        nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        return abs((nx, ny, nz)[axis]) > abs(ny)
+
     meshes, nodes, left_out = list(g.meshes), list(g.nodes), 0
     for k, places in placed.items():
         title, prims, weights = g.meshes[g.nodes[k].mesh or 0]
         kept = [
-            replace(prim, tris=[t for t in prim.tris if min(at[i] for i in t) < edge - ON_EDGE])
-            for prim, at in zip(prims, places, strict=True)
+            replace(prim, tris=[t for t in prim.tris if not along_edge(pts, t)])
+            for prim, pts in zip(prims, places, strict=True)
         ]
         fewer = sum(len(p.tris) for p in prims) - sum(len(p.tris) for p in kept)
         if fewer:
@@ -258,7 +269,7 @@ def _groups(g: gltf.Gltf) -> int:
     return 1 + max((n for n in given if n != NO_GROUP), default=-1)
 
 
-def _check_once(g: gltf.Gltf, areas: dict[str, Area]) -> None:
+def _check_once(g: gltf.Gltf) -> None:
     """An actor that runs the whole level is in one of its areas at most."""
     from indigo.gltf_import import node_role
 

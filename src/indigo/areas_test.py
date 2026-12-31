@@ -117,7 +117,7 @@ def test_animation_ids_make_way_for_the_ones_actors_name(scenes: Path) -> None:
 def test_a_level_has_one_of_what_runs_it() -> None:
     g = chest_doc(63, A={"type": actor_kinds.WARLORD}, B={"type": actor_kinds.WARLORD})
     with pytest.raises(FormatError, match="one warlord at most: 'A', 'B'"):
-        areas._check_once(g.gltf(), {})
+        areas._check_once(g.gltf())
 
 
 def _walled() -> Doc:

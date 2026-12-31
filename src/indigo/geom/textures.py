@@ -163,6 +163,7 @@ def _clut_slot_rows(world: int, models: int) -> int:
 def _slots(clut_rows: int = 1, vram_rows: int = 2 * PAGE_H) -> list[Slot]:
     """Every 32 x 32 4-bit texture slot, in fill order, the last ``clut_rows`` slot
     rows of the ``vram_rows`` used kept for CLUTs."""
+    expect(PAGE_H <= vram_rows <= 2 * PAGE_H, f"vram_rows {vram_rows} out of range")
     out = []
     for page in range(2):
         rows = (vram_rows - PAGE_H) // TEX - clut_rows if page == 1 else PAGE_H // TEX

@@ -573,6 +573,8 @@ def _moving(
                f"animation {anim.name!r}: {rise} ticks to its last key; a war drum "
                f"holds it there only {actor_kinds.DRUM_BEAT_TICKS} ticks "
                f"({actor_kinds.DRUM_BEAT_TICKS / TICKS_PER_SECOND:.2f} s)")  # fmt: skip
+        expect(far is None or not midway,
+               f"animation {anim.name!r}: cannot be both far-paced and midway-staged")  # fmt: skip
         if far is not None:
             counts = _paced(anim.name, segments[:-1], far)
         if midway:
@@ -589,7 +591,14 @@ def _glow(node: gltf.Node) -> Rgb | None:
     value = node.extras.get(conventions.GLOW.key)
     if value is None:
         return None
-    ok = isinstance(value, list) and len(value) == 3 and all(0 <= c <= 0xFF for c in value)
+    ok = (
+        isinstance(value, list)
+        and len(value) == 3
+        and all(
+            isinstance(c, (int, float)) and not isinstance(c, bool) and 0 <= c <= 0xFF
+            for c in value
+        )
+    )
     expect(ok, f"object {node.name!r}: {conventions.GLOW.key} {value}: [r, g, b], each 0..255")
     r, g, b = (int(c) for c in value)
     return r, g, b
@@ -1153,7 +1162,7 @@ def _actor(
                f"actor {node.name!r}: state is {len(state)} bytes; {_a(kind.name)} "
                f"needs {rescue.STATE_BYTES:#x}")  # fmt: skip
     filled: dict[int, str] = {}  # state word -> the property that names its actor
-    for ref in (kind.ref, *kind.refs) if kind and kind.ref else ():
+    for ref in (*((kind.ref,) if kind.ref else ()), *kind.refs) if kind else ():
         if ref.prop in node.extras:
             other = filled.setdefault(ref.offset, ref.prop)
             expect(other == ref.prop,
@@ -1481,9 +1490,10 @@ def _outline(tris: list[tuple[Vec3, Vec3, Vec3]], name: str) -> list[Vec3]:
     expect(bool(nxt), f"portal {name!r} has no outline (a closed mesh?)")
     start = min(nxt)
     ring = [start]
-    while nxt[ring[-1]] != start:
+    while ring[-1] in nxt and nxt[ring[-1]] != start:
         ring.append(nxt[ring[-1]])
         expect(len(ring) <= len(nxt), f"portal {name!r}: its outline is not one loop")
+    expect(ring[-1] in nxt, f"portal {name!r}: its outline is broken (non-manifold edge?)")
     expect(len(ring) == len(nxt), f"portal {name!r}: one opening per portal (holes or pieces)")
     return ring
 
