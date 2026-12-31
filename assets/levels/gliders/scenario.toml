@@ -1,0 +1,10 @@
+what = "gliders: a flight level (host 35): the player flies through a ring, flames a banking flight target circling ahead (slower here, and level), then flies through a target; another circles wider off to the side"
+frames = 600
+script = [[250, "circle", 20]]  # flame the target circling ahead
+
+[check]
+tally = [1, 1, 1]
+seen_modes = [["Banker", 1], ["Banker", 2]]  # BANKER_STRUCK, _FLEE
+gone = ["Banker", "Ring", "Target"]
+intact = [["Glider", 600]]
+state = "FLY"

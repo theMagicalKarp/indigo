@@ -1,0 +1,11 @@
+what = "casters: a bolt caster (host 32) beside the player is flamed as it notices them, knocked away and its gem collected; another up the field practises on a chest, casting homing wisps at it while the player is away"
+frames = 400
+# flame the near one as soon as inputs count
+script = [[40, "circle", 20]]
+
+[check]
+# BCASTER_KNOCKED; the far one's _AIM and _CAST at its target
+seen_modes = [["Near", 4], ["Caster", 2], ["Caster", 3]]
+gone = ["Near"]
+intact = [["Caster", 400], ["Dummy", 400]]
+gems = 5

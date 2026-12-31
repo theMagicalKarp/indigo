@@ -1,0 +1,14 @@
+# The bog gunner (type 28), a squat swamp-dweller with a blunderbuss:
+# GUNNER_IDLE, _WAKE, _TURN, _CHAT, _GUARD, _KNOCKED, (6), _ADVANCE, _FIRE (its
+# blast on frames 4..7), _STARTLE (actor_modes.h)
+anims = ["Idle", "Wake", "Turn", "Chat", "Guard", "Knocked", "Still", "Advance", "Fire", "Startle"]
+hit_radius = 400
+mesh = "BogGunner"
+attach = ["Muzzle"]
+
+[hurt]  # its blast's frames 4..7 (the originals' a 1344 sphere ahead)
+at = "Muzzle"
+radius = 1344
+anims = ["Fire"]
+start = 4
+stop = 8

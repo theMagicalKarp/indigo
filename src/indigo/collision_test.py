@@ -32,3 +32,13 @@ def test_collision_rejects_unencodable_geometry() -> None:
     )
     with pytest.raises(FormatError, match="prefix"):
         collision.encode(gap)
+
+
+def test_a_morph_key_has_signed_z_deltas() -> None:
+    # a wall: its corners up and down; the engine (ResetWorldChunkAnimations)
+    # reads z like x and y, 9-bit signed deltas from bit 14, and no flags
+    wall = ((0, 0, 1600), (0, 160, 0), (0, 0, 0))
+    wx, wy, wz = collision._pack_morph_tri(wall)
+    assert (wx, wy, wz & 0x3FFF) == (0, 10 << 14, 100)
+    assert collision._sext((wz >> 14) & 0x1FF, 9) == collision._sext((wz >> 23) & 0x1FF, 9) == -100
+    assert collision._unpack_morph_tri(wx, wy, wz) == wall

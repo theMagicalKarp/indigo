@@ -1,0 +1,5 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[cyclers]  # the HUD's third class of target, after the level's flight targets and chests
+check = { tally = [0, 0, 1], seen_modes = [["Cycler", 1], ["Cycler", 2]], gone = ["Cycler"], intact = [["Wanderer", 600]], clock = [12, 14], state = "FLY" }

@@ -1,0 +1,15 @@
+what = "The storm wizard (host 34) back from a checkpoint: struck once, his gem collected and a checkpoint touched, the player dies in deadly water; back at the checkpoint the gate is still down and he is in his second round, where they strike him again"
+frames = 1500
+script = [
+  [270, "up", 40], [470, "up", 22], [500, "circle", 12],  # the first round
+  [630, "up", 60],  # over his gem and through the checkpoint
+  [715, "down", 230],  # back into the water
+  [1110, "up", 76], [1225, "circle", 12],  # past the sunk gate: the second round's hit
+]
+
+[check]
+# _HIT, _P2_PATROL; CHECKPT_FLASH; then the second hit's _P3_TRAVEL, _P3_PATROL
+seen_modes = [["Wizard", 2], ["Wizard", 81], ["Checkpoint", 2], ["Wizard", 90]]
+seen_states = ["HAZARD"]
+lives = 3
+gone = ["Purse1", "Purse2"]

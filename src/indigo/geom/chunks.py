@@ -26,6 +26,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from indigo.binio import FormatError, expect
+from indigo.mesh import Rgba
 from indigo.world_chunks import (
     DetailFace,
     DetailMesh,
@@ -300,6 +301,34 @@ def _set_neighbours(f: DetailFace, offs: list[int]) -> None:
     if len(offs) == 4:
         f.rotation = offs[3] & 3
         f.tex_aux = f.tex_aux & 0x3C00 | offs[3] >> 2
+
+
+def glowing(
+    chunk: WorldChunk, glow: Rgb, weights: Sequence[float]
+) -> tuple[list[list[Rgba]], list[list[Rgba]]]:
+    """Keyframe colour words (detail, LOD) of ``chunk``, each of its colours
+    ``weights[k]`` of the way to ``glow`` in key k. A word's top byte is the
+    step from the last colour written to its own; a detail entry is two words,
+    the near colour and the far one (whose glow is dimmed as the chunk's far
+    colours are, by their textures)."""
+    near, far = chunk.detail.colors, chunk.detail.far_colors
+    dim = [sum(c[a] for c in far) / max(1, sum(c[a] for c in near)) for a in range(3)]
+    dimmed = tuple(min(0xFF, round(g * d)) for g, d in zip(glow, dim, strict=True))
+
+    def word(c: Rgb, to: Sequence[int], w: float, step: int) -> Rgba:
+        r, g, b = (round(x + (y - x) * w) for x, y in zip(c, to, strict=True))
+        return r, g, b, step
+
+    detail = [
+        [
+            x
+            for n, (c, f) in enumerate(zip(near, far, strict=True))
+            for x in (word(c, glow, w, min(n, 1)), word(f, dimmed, w, 0))
+        ]
+        for w in weights
+    ]
+    lod = [[word(c, dimmed, w, min(n, 1)) for n, c in enumerate(chunk.lod.colors)] for w in weights]
+    return detail, lod
 
 
 def keyed(

@@ -1,0 +1,5 @@
+# The jester's rock (type 47): whole in his hands and in flight, then TROCK_BREAK on the
+# player or _SMASH on a wall (actor_modes.h)
+anims = ["Whole", "Break", "Smash"]
+hit_radius = 0
+mesh = "HurledRock"

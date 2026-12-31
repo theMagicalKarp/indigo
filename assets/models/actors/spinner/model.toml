@@ -1,0 +1,26 @@
+# The spinner (type 349), a horned beetle that rears up on its hind legs: one
+# action per REAR_* mode / animation, as the rearing critter's (actor_modes.h)
+anims = [
+  "Idle",         # 0 idle
+  "Fidget",       # 1 REAR_ANIM_FIDGET
+  "Notice",       # 2 notice
+  "Rear",         # 3 rear up
+  "Reared",       # 4 reared
+  "Shove",        # 5 shove
+  "Drop",         # 6 drop back down
+  "Knocked",      # 7 knocked away (flips; its code spins it)
+  "Gloat",        # 8 gloat (frames 0xF..0x1C loop)
+  "",             # 9 unused
+  "RearedFidget", # 10 REAR_ANIM_REARED_FIDGET
+]
+hit_radius = 420
+mesh = "Spinner"
+attach = ["Horn"]
+
+[hurt]  # its shove's frames 12..15 knock the player back, as the originals' (a 640 shape)
+at = "Horn"
+radius = 640
+anims = ["Shove"]
+event = "knockback"
+start = 12
+stop = 16

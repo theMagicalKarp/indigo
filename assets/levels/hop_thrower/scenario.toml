@@ -1,0 +1,7 @@
+what = "hop thrower: a boulder thrower (type 102, host 44) with `hops` stands at the second point of its path as the player starts in its second mesh, and at the first once they walk into the first"
+frames = 600
+script = [[40, "up", 60], [420, "up", 110]]
+
+[check]
+seen_modes = [["Thrower", 2], ["Thrower", 5]]  # BTHROW_WATCH, _PATROL (on the spot)
+stood_at = [["Thrower", "P2", 400], ["Thrower", "P1", 600]]

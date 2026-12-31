@@ -1,0 +1,5 @@
+# The pressure switch (type 18): PSWITCH_UP, PSWITCH_DOWN (actor_modes.h);
+# no collision: the player stands on it
+anims = ["", "Down"]
+hit_radius = 0
+mesh = "PressureSwitch"

@@ -1,0 +1,6 @@
+# The path patroller (type 10), a plump hen: PATROLLER_ANIM_IDLE,
+# PATROLLER_ANIM_RUN, (2, unused), PATROLLER_ANIM_KNOCKED (plays out, then it
+# is gone) (actor_modes.h)
+anims = ["Idle", "Run", "", "Knocked"]
+hit_radius = 300
+mesh = "PathPatroller"

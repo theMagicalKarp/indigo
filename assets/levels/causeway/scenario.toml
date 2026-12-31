@@ -1,0 +1,8 @@
+what = "hub path gates: the exit whirlwind takes the player from the causeway (level 62) to the nexus (level 60); level 62 visited and exited, both gates open and they walk through"
+frames = 1000
+script = [[40, "up", 90], [750, "down", 95]]
+levels = ["nexus"]
+
+[check]
+level = 60
+x_between = [55000, 58300]  # past the nexus's far gate (58624..59136)

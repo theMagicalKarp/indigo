@@ -1,0 +1,8 @@
+what = "platform charge: a supercharge off a booster ramp breaks a bobbing platform (host 52): it crumbles, its rider drops from it and bursts, and the player takes a gem"
+frames = 400
+script = [[40, "up+square", 120]]
+end_z = "Ground.top"
+
+[check]
+seen_modes = [["Imp", 2], ["Slab", 1]]  # PBOUNCER_THROWN (dropped), PPLAT_BREAK
+gone = ["Imp", "Slab"]

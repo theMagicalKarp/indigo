@@ -1,0 +1,8 @@
+what = "boulder throwers: a gatekeeper (host 43, `wake` 1, `alert` 1) rises and rouses its `group`, a boulder thrower up the field, and sinks the gate it `drives`; walking up, the player draws an advancing thrower (`advance` 1) down its path, which hurls a boulder at them (a health), as the gatekeeper stalks them"
+frames = 700
+script = [[40, "up", 135]]
+
+[check]
+# GATEKEEPER_ROUSE, _STALK; the roused thrower's BTHROW_WATCH; BTHROW_PATROL, _THROW
+seen_modes = [["Keeper", 1], ["Keeper", 3], ["Thrower", 2], ["Walker", 5], ["Walker", 4]]
+health = 2

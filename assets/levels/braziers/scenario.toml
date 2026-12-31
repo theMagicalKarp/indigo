@@ -1,0 +1,12 @@
+what = "braziers: each flame on a brazier (flame switch) moves the gate behind the player: down, up, down again; the player runs back through"
+frames = 700
+script = [
+  [40, "circle", 30],    # flame the brazier: the gate sinks
+  [190, "circle", 30],   # again: it rises
+  [340, "circle", 30],   # again: it sinks
+  [450, "down", 120],    # turn and run back through where it stood
+]
+
+[check]
+seen_modes = [["Brazier", 1]]  # FCSWITCH_TRIPPED
+x_between = ["Ground.min", "Gate.min"]

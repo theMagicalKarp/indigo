@@ -1,0 +1,4 @@
+# A cluster of ice crystals: a static prop (types 127, 138, 141).
+anims = ["Idle"]
+hit_radius = 380
+mesh = "Crystals"

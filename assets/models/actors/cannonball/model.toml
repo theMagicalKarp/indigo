@@ -1,0 +1,4 @@
+# The cannon (type 402): the shot a cannon in the world (its barrel is level
+# geometry) fires; lit, it flies its path. Its origin is its centre
+anims = [""]
+hit_radius = 260

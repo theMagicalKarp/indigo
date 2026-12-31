@@ -1,0 +1,6 @@
+what = "static props: a walk (host 10) lined with one of each static prop model; the column at its end stops the player"
+frames = 400
+script = [[40, "up", 260]]
+
+[check]
+x_between = ["Spawn", "Column"]

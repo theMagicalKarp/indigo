@@ -1,0 +1,15 @@
+# The guard pair (type 115), a hammer-wielding brute: GPAIR_IDLE, (1), _ROUSE,
+# _WATCH, _SWING (its slam's frames 9..20 pin a player under it), _LOWER,
+# _KNOCKED, _GLOAT, GPAIR_ANIM_SIGNAL (actor_modes.h)
+anims = ["Idle", "", "Rouse", "Watch", "Swing", "Lower", "Knocked", "Gloat", "Rouse"]
+hit_radius = 640
+mesh = "Brute"
+attach = ["HammerHead"]
+
+[hurt]  # the originals' slam pins a player within 3000 of it from frame 7
+at = "HammerHead"
+radius = 1100
+anims = ["Swing"]
+event = "pinned"
+start = 9
+stop = 21

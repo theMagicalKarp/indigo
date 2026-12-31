@@ -1,0 +1,4 @@
+# The flight ring (type 340): it spins round its facing (code-driven);
+# the player flies through it
+anims = [""]
+hit_radius = 0

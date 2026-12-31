@@ -1,0 +1,6 @@
+# The one-shot prop (type 487), a rickety fence panel: ONESHOT_IDLE, _PLAY
+# (to frame 0xE), _PLAYED, _HIT (to frame 0x13: it falls flat), _HIT_DONE
+# (actor_modes.h)
+anims = ["Stand", "Play", "Leaning", "Fall", "Fallen"]
+hit_radius = 400
+mesh = "Fence"

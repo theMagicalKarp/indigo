@@ -1,0 +1,4 @@
+# The spin chest (type 390): a banded wooden drum its lid (type 392,
+# `actors/spin_lid`) spins on
+anims = [""]
+hit_radius = 450

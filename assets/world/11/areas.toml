@@ -1,0 +1,12 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[annex]  # its exit is left out: the level has one, by its spawn
+what = "where the annex's exit stood, the player only runs on"
+check = { level = 11, x_between = ["Ground.min", "Ground.max"] }
+
+[meadow]  # and so is the meadow's
+check = { seen_states = ["HAZARD"], health = 3, food = 1, eggs = 1, level = 11 }
+
+[patrollers]  # the flock's random start leaves one out of a charge's way
+script = [[52, "up", 300], [112, "square", 100]]

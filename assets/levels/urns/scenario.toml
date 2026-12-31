@@ -1,0 +1,12 @@
+what = "urns: a clay urn (breakable prop) stops the player; flamed, it breaks and is gone"
+frames = 500
+script = [
+  [40, "up", 120],       # walk into the urn: it is solid
+  [200, "circle", 30],   # flame it: it breaks
+  [300, "up", 40],       # on through where it stood
+]
+
+[check]
+intact = [["Urn", 175], ["UrnLeft", 500], ["UrnRight", 500]]
+gone = ["Urn"]
+x_between = ["Urn", "Ground.max"]  # on past where it stood

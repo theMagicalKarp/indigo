@@ -1,0 +1,4 @@
+# The vault lock (type 185) a vault key opens; its keyhole faces +X.
+anims = ["Idle"]
+hit_radius = 420
+mesh = "VaultLock"

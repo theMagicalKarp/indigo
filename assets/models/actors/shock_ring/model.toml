@@ -1,0 +1,5 @@
+# The shockwave where a trail bomb lands (type 143): SHOCKWAVE_ANIM_SPREAD, _FADE
+# (actor_modes.h). The game scales it by its radius over 1500 units, its size here
+anims = ["Spread", "Fade"]
+hit_radius = 0
+mesh = "ShockRing"

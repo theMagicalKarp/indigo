@@ -74,7 +74,7 @@ def _read_section(data: bytes, p: int, name: str, spans: Spans) -> tuple[bytes, 
     return data[p + 4 : p + size], p + size
 
 
-def _section(payload: bytes) -> bytes:
+def section(payload: bytes) -> bytes:
     return pack_words([len(payload) + 4]) + payload
 
 
@@ -144,13 +144,13 @@ def encode(bundle: WorldBundle) -> bytes:
         emit_textures=world_tables.encode_emit_textures(bundle.emit_textures),
         sample_bank=sample_bank_codec.encode(bundle.sample_bank),
     )
-    parts = [_section(payloads[n]) for n in HEAD_SECTIONS]
+    parts = [section(payloads[n]) for n in HEAD_SECTIONS]
     parts.append(pack_words([len(bundle.portals)]))
     for portal in bundle.portals:
         nx, ny, nz = portal.normal
         head = [0, len(portal.points), nx, ny, nz, portal.gate_chunk, portal.actor, portal.level_id]
         parts.append(pack_words(head + [c for pt in portal.points for c in pt]))
         parts.append(bytes(PORTAL_SKY_SLOT_WORDS * 4))
-        parts.append(_section(sky_codec.encode(portal.sky)))
-    parts += [_section(payloads[n]) for n in TAIL_SECTIONS]
+        parts.append(section(sky_codec.encode(portal.sky)))
+    parts += [section(payloads[n]) for n in TAIL_SECTIONS]
     return pad_to(b"".join(parts), SECTOR)

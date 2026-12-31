@@ -1,0 +1,19 @@
+# The soldier (types 214, 216: a Peace Keeper soldier), a helmeted trooper:
+# SOLDIER_IDLE, _CHASE, _SHOVE (its gloves thrust out on frames 7..10),
+# _KNOCKED, _ALERT, (5), _ANIM_LOOK_AROUND, (7), _GUNNER, _ANIM_SHOUT, (0xA),
+# _IN_POST, _ANIM_HIDE, (0xD, 0xE), _ANIM_ALERT_SHORT, _ENTER_POST (in by
+# frame 0xB) and _ANIM_POP_OUT (up from frame 0x16, its aim looping 0x24..0x32)
+# (actor_modes.h)
+anims = ["Idle", "Walk", "Shove", "Knocked", "Alert", "", "LookAround", "", "", "Shout", "",
+         "InPost", "Hide", "", "", "AlertShort", "EnterPost", "PopOut"]
+hit_radius = 320
+mesh = "Soldier"
+attach = ["Gloves"]
+
+[hurt]  # its shove strikes a player before it over frames 3..10 (the originals' 7..10,
+# a 1408 sphere, after the shove has already pushed a player standing still away)
+at = "Gloves"
+radius = 1400
+anims = ["Shove"]
+start = 3
+stop = 11

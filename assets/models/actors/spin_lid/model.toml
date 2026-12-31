@@ -1,0 +1,5 @@
+# A spin chest's lid (type 392): it sits on its chest's empty, spun about it,
+# and flies off when the chest bursts. Nothing collides with it: hits reach
+# the chest
+anims = [""]
+hit_radius = 0

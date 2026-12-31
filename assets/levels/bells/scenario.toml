@@ -1,0 +1,9 @@
+what = "bells: flamed, a bell (host 21) swings and rings, sending out a ripple, rings on a while and settles; charged, it only wobbles; another stands by at rest"
+frames = 500
+# walk up and flame it; once it has settled, charge it
+script = [[40, "up", 45], [100, "circle", 15], [330, "square", 20]]
+
+[check]
+# BELL_ANIM_WOBBLE, _SWING, _RING, _SETTLE
+seen_anims = [["Bell", 1], ["Bell", 2], ["Bell", 3], ["Bell", 4]]
+intact = [["Bell", 500], ["Gong", 500]]

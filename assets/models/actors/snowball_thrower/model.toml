@@ -1,0 +1,8 @@
+# The path snowball thrower (types 211, 212), a furry snow imp: SNOWTHROW_WAIT,
+# _ADVANCE (its walk), _THROW (the ball leaves its hand, attach point 0, on
+# frame 0x17), _KNOCKED (actor_modes.h). Type 212 walks WalkSlow and throws
+# ThrowQuick (the ball on frame 0x13)
+anims = ["Wait", "Walk", "Throw", "Knocked"]
+hit_radius = 420
+mesh = "SnowThrower"
+attach = ["Hand"]

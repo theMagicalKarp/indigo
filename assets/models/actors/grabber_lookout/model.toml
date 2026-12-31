@@ -1,0 +1,5 @@
+# The grabber lookout (type 51): a post grabber stood down, small and
+# skittish: LOOKOUT_WAIT, _CHASE, _SNAP and _KNOCKED (actor_modes.h)
+anims = ["Wait", "Chase", "Snap", "Knocked"]
+hit_radius = 320
+mesh = "GrabberLookout"

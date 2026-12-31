@@ -1,0 +1,18 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[foundry_return]  # the automaton's moves are random draws, which come out otherwise here
+script = [
+  [266, "up", 20], [286, "up+square", 260],  # the fight
+  [616, "left", 24],  # over his gem
+  [702, "up", 240],  # through the checkpoint and into the water
+  [1150, "down", 92],  # back through the gate his end opened
+]
+
+[foundry_return.check]
+seen_modes = [["Automaton", 20], ["Checkpoint", 2]]
+seen_states = ["HAZARD"]
+seen_gamestates = ["RESPAWN"]
+lives = 3
+gone = ["Automaton", "PodA", "PodB", "PodC", "PodD"]
+x_between = [98300, 103000]  # this side of the end gate, at 103424

@@ -21,6 +21,13 @@ Rgba = tuple[int, int, int, int]
 
 def decode(data: bytes) -> tuple[int, int, list[Rgba]]:
     """(width, height, row-major RGBA pixels)."""
+    try:
+        return _decode(data)
+    except (struct.error, zlib.error, IndexError) as e:  # cut short, as one half-written is
+        raise FormatError(f"broken PNG ({e})") from e
+
+
+def _decode(data: bytes) -> tuple[int, int, list[Rgba]]:
     expect(data[:8] == SIGNATURE, "not a PNG")
     p = 8
     head: tuple[int, int, int, int, int, int, int] | None = None

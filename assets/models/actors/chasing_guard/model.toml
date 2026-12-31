@@ -1,0 +1,13 @@
+# The chasing path guard (type 62), a helmeted goblin with a spear:
+# CPGUARD_PATROL, CPGUARD_RETURN (walking), CPGUARD_CHASE (running),
+# CPGUARD_ATTACK (a lunge; plays out), CPGUARD_KNOCKED (plays out, then it
+# bursts) (actor_modes.h)
+anims = ["Patrol", "Return", "Chase", "Attack", "Knocked"]
+hit_radius = 400
+mesh = "ChasingGuard"
+attach = ["SpearTip"]
+
+[hurt]  # its spear tip hurts the player through the lunge
+at = "SpearTip"
+radius = 180
+anims = ["Attack"]

@@ -1,0 +1,6 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[egg_hint]  # the hint he draws is another: the thief of level 11
+end_z = 25764  # 8020 below where a flight to level 11 arrives
+check = { seen_gamestates = ["ACTOR_CUTSCENE"], level = 11, x_between = [167440, 167490] }  # less the area's place, -10240: where it lands

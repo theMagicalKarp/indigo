@@ -1,0 +1,10 @@
+what = "flocks: two flock leaders (host 10); the player charges up the field: a stray in the way rouses too late, and the hit sheds its hoard (a gem holder worth 5) and its own gem round it and knocks it away; the lead ram ahead rouses, and the hit sheds the first of its holders, scattering a gem, and sends it bolting off round its loop; walking back the player collects all three"
+frames = 700
+script = [[40, "up+square", 230], [300, "down", 260]]
+
+[check]
+# FLOCK_ROUSE, _BOLT; the stray's FLOCK_KNOCKED
+seen_modes = [["Leader", 1], ["Leader", 4], ["Stray", 5]]
+gone = ["Stray", "Gem1", "Gem5"]
+intact = [["Leader", 700], ["Gem2", 700], ["Gem3", 700], ["Gem4", 700]]
+gems = 7  # 1 + 5 + the stray's own 1

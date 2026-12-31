@@ -1,0 +1,6 @@
+# The storm wizard (type 495), a wizard riding a whirlwind: BLOWHARD_ANIM_HOVER, _HIT (2),
+# _ANIM_DROP_RIDER (5, his storm patch leaves him from frame 6), _ANIM_DROP_END,
+# _DYING (7) (actor_modes.h)
+anims = ["Hover", "", "Hit", "", "", "Drop", "DropEnd", "Dying"]
+hit_radius = 700
+mesh = "StormWizard"

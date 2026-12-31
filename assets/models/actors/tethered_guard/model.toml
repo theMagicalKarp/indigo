@@ -1,0 +1,16 @@
+# The tethered guard (type 66), a mossy stone brute: TGUARD_IDLE (crouched),
+# _RISE, _GUARD, _STRIKE (its fists slam down on frames 6..7), _LOWER,
+# _KNOCKED, _STRIKE_HOLD, _BOUND, _LOOK, _SIGNAL (actor_modes.h)
+anims = ["Idle", "Rise", "Guard", "Strike", "Lower", "Knocked", "StrikeHold", "Bound", "Look", "Signal"]
+hit_radius = 640
+mesh = "TetheredGuard"
+attach = ["Fists"]
+
+[hurt]  # its slam's frames 6..7 crush and pin a player before it: the shock of it,
+# 1.2 m ahead (the originals' a 2400 sphere)
+at = "Fists"
+radius = 2400
+anims = ["Strike"]
+event = "crush"
+start = 6
+stop = 8

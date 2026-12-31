@@ -1,0 +1,6 @@
+# The banking flight target (type 308), a glider with a target on its nose:
+# BANKER_FLY (flying its path, banked by the game), BANKER_STRUCK (plays out,
+# then FLEE), BANKER_FLEE (falling until it lands and splashes) (actor_modes.h)
+anims = ["Fly", "Struck", "Flee"]
+hit_radius = 360
+mesh = "BankingTarget"

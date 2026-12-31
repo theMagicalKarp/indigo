@@ -1,0 +1,9 @@
+what = "The masked healer (host 24): he charges and strikes the player, who flames his back as he walks off; again as he raises his staff to slam it; and, slipping round him as he winds up his sweep, a third time: he bursts, a gate of his having sunk each round"
+frames = 1600
+script = [[335, "up", 50], [388, "circle", 12], [785, "up+right", 10], [795, "up", 110], [950, "circle", 12], [1365, "up", 70], [1435, "up+left", 22], [1457, "up", 32], [1489, "right", 12], [1503, "circle", 12]]
+
+[check]
+# SHEMP_P1_CHARGE, _P1_RETURN, _RETREAT, _P2_SLAM, _P3_SWEEP, _DYING
+seen_modes = [["Healer", 14], ["Healer", 16], ["Healer", 41], ["Healer", 2], ["Healer", 23], ["Healer", 45]]
+gone = ["Healer", "Purse1", "Purse2"]
+x_between = ["GateB.max", "GateC.min"]

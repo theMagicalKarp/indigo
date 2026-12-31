@@ -1,0 +1,5 @@
+# The runner spawner (type 303), a hunched keeper with a basket of beetles:
+# RSPAWNER_IDLE, _FIDGET, _FLINCH, _RELEASE (out on frame 5), _KNOCKED
+anims = ["Idle", "Fidget", "Flinch", "Release", "Knocked"]
+hit_radius = 512
+mesh = "RunnerSpawner"

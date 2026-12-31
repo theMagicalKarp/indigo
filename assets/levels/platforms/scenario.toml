@@ -1,0 +1,8 @@
+what = "platforms: a low bobbing platform (host 52, `big` 0) floats over the lane with a rider on it; the player walks in under it and, near the top of its bob, the rider stomps down at them (a health); a big one off to the side rides 4 m up and down, starting at the bottom (`phase` 0x80)"
+frames = 400
+script = [[40, "up", 110]]
+
+[check]
+seen_modes = [["Imp", 1]]  # PBOUNCER_BOUNCE
+intact = [["Slab", 400], ["Imp", 400], ["Tower", 400], ["Lofty", 400]]
+health = 2

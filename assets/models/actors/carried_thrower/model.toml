@@ -1,0 +1,9 @@
+# The carried thrower (type 201), a goblin swinging a barrel or mine:
+# CTHROW_HELD_WAIT, _RISE, _READY, _SWING, _LOWER, _GLOAT, the bare-handed
+# set (_BARE_WAIT .. _GLOAT), _DROP and _KNOCKED (actor_modes.h). It holds its
+# prop between attach points 0 and 1
+anims = ["HeldWait", "HeldRise", "HeldReady", "HeldSwing", "HeldLower", "HeldGloat", "BareWait",
+         "BareRise", "BareReady", "BareSwing", "BareGloat", "Drop", "Knocked"]
+hit_radius = 400
+mesh = "CarriedThrower"
+attach = ["HandL", "HandR"]

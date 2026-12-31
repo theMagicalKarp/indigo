@@ -1,0 +1,5 @@
+# The mount (type 199), a broad-backed beast carrying a barrel or mine:
+# MOUNT_IDLE, _REACT and _KNOCKED (actor_modes.h)
+anims = ["Idle", "React", "Knocked"]
+hit_radius = 500
+mesh = "Mount"

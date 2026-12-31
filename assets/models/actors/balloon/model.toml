@@ -1,0 +1,6 @@
+# The balloon (type 416): a basket under a striped envelope, standing on its
+# origin; the player rides it 0x2D4 units (0.7 m) above. Its one animation
+# stands at rest: the code bobs it
+anims = [""]
+hit_radius = 0
+mesh = "Balloon"

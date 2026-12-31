@@ -1,0 +1,10 @@
+what = "guards: a pair of path guards circles a well; with the player near they throw split shots, and one hurts them; charged, a guard is knocked away and its gem collected while its partner rings on; an unseen floor marker settles on the floor triangle beside the spawn"
+frames = 500
+script = [[40, "up", 120], [200, "square", 60]]  # run up into the shots, then charge a guard
+
+[check]
+seen_modes = [["GuardL", 1], ["GuardR", 1], ["GuardL", 2]]  # PATHGUARD_THROW, _KNOCKED
+health_at = [[75, 3], [175, 2]]
+gone = ["GuardL"]
+intact = [["GuardR", 475], ["Marker", 475]]
+gems = 5

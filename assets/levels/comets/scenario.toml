@@ -1,0 +1,7 @@
+what = "comets: the player walks up to a small lunging guard (host 50, `reach` 0x2000), which cues its comet cannon: the cannon lobs a comet (type 104) at it, and the blast turns it big, so it lunges from afar"
+frames = 400
+script = [[40, "up", 40]]
+
+[check]
+# the cannon's CCANNON_FIRE animation; the guard's big set's lunge (the small set's is 6)
+seen_anims = [["Cannon", 3], ["Guard", 2]]

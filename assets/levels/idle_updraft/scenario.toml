@@ -1,0 +1,8 @@
+what = "idle updraft: an idle whirlwind (`idle` 1) stays off as the player walks up beside it; a while later it starts, and walking in lifts them onto the ledge"
+frames = 1000
+# walk up short of it and wait; walk in once it has started
+script = [[40, "up", 32], [500, "up", 400]]
+end_z = "Ledge.top"
+
+[check]
+seen_states = ["LIFT", "GLIDE"]

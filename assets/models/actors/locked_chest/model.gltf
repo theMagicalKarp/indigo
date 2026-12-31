@@ -33,6 +33,7 @@
 			}
 		},
 		{
+			"extras":{"indigo_tint":true},
 			"name":"Gold",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[

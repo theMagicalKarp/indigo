@@ -1,0 +1,6 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[vault]  # the critter's turns come out otherwise here
+frames = 1180
+script = [[120, "up", 70], [210, "circle", 12], [300, "up", 260], [780, "up", 260]]

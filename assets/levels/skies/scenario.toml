@@ -1,0 +1,7 @@
+what = "skies: a modelled sky (a gradient dome and clouds over it, `indigo = \"sky\"` meshes) loads as the level's sky chunks while the player runs round under it"
+frames = 400
+script = [[40, "up", 120], [160, "left", 200]]  # run out, then circle under the sky
+
+[check]
+level = 10
+sky_chunks = true  # the active sky has the level's sky chunks: the modelled ones

@@ -1,0 +1,7 @@
+# The loot critter (type 179), a skittish long-eared thief: LCRITTER_WATCH,
+# _FLEE (its run), _KNOCKED (plays out, then it bursts) (actor_modes.h). It
+# carries an actor on attach point 0
+anims = ["Watch", "Flee", "Knocked"]
+hit_radius = 250
+mesh = "LootCritter"
+attach = ["Carry"]

@@ -1,0 +1,8 @@
+what = "bog watch: a roaming ram (host 42) runs its path from the player to its `partner`, a lookout bog gunner, which nudges its panel over, turns to it and stands guard; up the field a gunner marches (`role` 1) with a charging guard behind it (its `leader`), until the guard charges the player and the gunner stands guard too"
+frames = 900
+script = [[60, "up", 50], [400, "up", 170]]
+
+[check]
+# RAM_RUN_PATH, _PATH_END; GUNNER_WAKE, _TURN, _CHAT, _GUARD; ONESHOT_PLAYED; CHARGER_CHARGE
+seen_modes = [["Ram", 10], ["Ram", 11], ["Lookout", 1], ["Lookout", 2], ["Lookout", 3], ["Lookout", 4], ["Panel", 2], ["Guard", 1], ["Marcher", 4]]
+intact = [["Lookout", 900], ["Panel", 900]]

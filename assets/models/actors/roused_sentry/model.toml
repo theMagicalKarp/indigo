@@ -1,0 +1,6 @@
+# The roused sentry (type 54): an alarm sentry by a lit lantern, its eye
+# aglow: RSENTRY_WATCH, _FIRE (its ember leaves on frame 2), _KNOCKED, _FALL
+# and _BURST (actor_modes.h)
+anims = ["Watch", "Fire", "Knocked", "Fall", "Burst"]
+hit_radius = 400
+mesh = "RousedSentry"

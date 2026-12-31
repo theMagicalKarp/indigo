@@ -1,0 +1,4 @@
+# One of the automaton's power pods (type 65): PPOD_WAIT, _OPEN, _UP (actor_modes.h)
+anims = ["Closed", "Open", "Up"]
+hit_radius = 270
+mesh = "PowerPod"

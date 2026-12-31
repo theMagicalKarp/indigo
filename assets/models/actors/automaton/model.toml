@@ -1,0 +1,8 @@
+# The automaton (type 48): METALHEAD_IDLE, _FLING (a thrower let go on frame 0xE), (2, 3),
+# _ANIM_TURN, _RUN, (6, 7), _ROAR, _STAGGER, _RECOVER, _DYING, _SPRAY (shots on frames
+# 5..0x14), _LOB (actor_modes.h). He catches between attach points 0 and 1, sprays from 3
+# and lobs from 5
+anims = ["Idle", "Fling", "", "", "Turn", "Run", "", "", "Roar", "Stagger", "Recover", "Dying", "Spray", "Lob"]
+hit_radius = 1000
+mesh = "Automaton"
+attach = ["CatchL", "CatchR", "Chest", "FistR", "Brow", "HandL"]

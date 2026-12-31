@@ -1,0 +1,6 @@
+# The save host (type 110), an open book hovering on feathered wings: its one
+# animation, a 10-frame wing beat. Nothing collides with it (its code clears
+# its collision)
+anims = ["Hover"]
+hit_radius = 0
+mesh = "SaveHost"

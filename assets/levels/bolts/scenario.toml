@@ -1,0 +1,11 @@
+what = "bolts: a bolt guard (host 41) fires bolt pairs at the player walking up (a health); charged, it shatters and its gem is collected; another runs its path toward them once they come near; walking over a tile, the player cues a third by the far wall (its `trigger` the tile) to run its path"
+frames = 600
+# walk up into its fire, then charge it; walk on toward the runner
+script = [[40, "up", 50], [200, "up+square", 60], [300, "up", 60]]
+
+[check]
+# BGUARD_WIND_UP, _FIRE, _KNOCKED; the runner's BGUARD_RUN
+seen_modes = [["Guard", 5], ["Guard", 2], ["Guard", 3], ["Runner", 10], ["Tripped", 10]]
+seen_states = ["HURT_TINT"]
+gone = ["Guard"]
+gems = 5

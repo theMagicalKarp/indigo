@@ -12,11 +12,12 @@ from __future__ import annotations
 import re
 import struct
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from indigo import config, game
-from indigo.binio import expect
+from indigo.binio import FormatError, expect
 
 RAM_BASE = 0x80000000
 RAM_SIZE = 0x200000
@@ -24,8 +25,36 @@ PROBE_EVERY = 25
 GS_GAMEPLAY = 0
 ACTOR_SIZE = 0x58  # an actor record
 ACTOR_MODE = 0x48  # Actor.mode
+ACTOR_ANIM = 0x3C  # Actor.anim
+ACTOR_POS = 0x0C
+ACTOR_VOICE = 0x54  # Actor.voiceRow: the voice playing its sound
+VOICE_ROW_NONE = 0x7F  # none
 ACTOR_MODE_DORMANT = 0x80  # and above: despawned
-PROBE_ACTORS = 64  # the actors a probe reads the mode of
+PROBE_ACTORS = 256  # the actors a probe reads the mode of
+MAX_SHOTS = 64  # the native build's --shot limit (MAX_SCRIPT)
+MAX_PRESSES = 64  # and its --press limit
+MAX_FRAMES = 2 * MAX_SHOTS * PROBE_EVERY  # the longest run of a scenario
+
+
+def parse_script(rows: object, what: str) -> Script:
+    """A TOML file's input script: ``[[start VSync, buttons, hold VSyncs], ...]``."""
+    try:
+        out = [(int(v), str(b), int(h)) for v, b, h in rows]  # ty: ignore[not-iterable]
+    except (TypeError, ValueError) as e:
+        raise FormatError(f"{what}: script: want [[VSync, buttons, hold VSyncs], ...]") from e
+    expect(len(out) <= MAX_PRESSES, f"{what}: a script of {len(out)} presses: at most "
+           f"{MAX_PRESSES}")  # fmt: skip
+    return out
+
+
+def probe_every(frames: int) -> int:
+    """VSyncs between a run's probes: PROBE_EVERY, doubled until a run this long
+    has no more than MAX_SHOTS of them."""
+    every = PROBE_EVERY
+    while frames > MAX_SHOTS * every:
+        every *= 2
+    return every
+
 
 Script = list[tuple[int, str, int]]  # (VSync, buttons, hold VSyncs)
 
@@ -41,7 +70,8 @@ SCRIPT: Script = [
     (470, "left", 60),
 ]
 FRAMES = 700
-TIMEOUT_S = 120
+TIMEOUT_S = 120  # how long a run may take
+MIN_RATE = 60  # or a long one, at this many VSyncs a second: the console's
 
 
 def player_state_names() -> dict[int, str]:
@@ -63,12 +93,42 @@ class Probe:
     key: int  # g_nLevelKeyState: 0 none, 1 carried, 2 its chest opened, 3 reward taken
     modes: bytes  # Actor.mode of the level's first PROBE_ACTORS actors
     rescued: int = 0  # g_nTotalDragonsRescued
+    eggs: int = 0  # g_nTotalEggsRecovered
+    food: int = 0  # g_nSparxFoodCount: companion food toward the next 1-up
+    level: int = 0  # g_nActiveLevelId
+    superflame: int = 0  # g_nSpyroSuperflameTimer: superflame frames left (0: none)
+    tally: tuple[int, ...] = (0, 0, 0, 0)  # g_anFlightTargetTally: flight targets taken per class
+    clock: int = 0  # g_nFlightTimeRemaining: a flight level's clock, ticks (60 a second)
+    sky_chunks: int = 0  # g_nSkyChunkCount: the active sky's chunks
+    anims: bytes = b""  # Actor.anim of the level's first PROBE_ACTORS actors
+    voices: bytes = b""  # Actor.voiceRow of the same
+    places: tuple[tuple[int, int, int], ...] = ()  # Actor.posX/Y/Z of the same
 
     def actor_gone(self, index: int) -> bool:
         """Whether actor ``index`` of the level's list is despawned (broken,
         collected, killed)."""
-        expect(index < len(self.modes), f"actor {index}: only the first {PROBE_ACTORS} are probed")
-        return self.modes[index] >= ACTOR_MODE_DORMANT
+        return self.mode(index) >= ACTOR_MODE_DORMANT
+
+    def mode(self, index: int) -> int:
+        """Actor ``index``'s ``Actor.mode``."""
+        return self._of(self.modes, index)
+
+    def anim(self, index: int) -> int:
+        """Actor ``index``'s ``Actor.anim``."""
+        return self._of(self.anims, index)
+
+    def heard(self, index: int) -> bool:
+        """Whether a voice plays actor ``index``'s sound."""
+        return self._of(self.voices, index) != VOICE_ROW_NONE
+
+    def place(self, index: int) -> tuple[int, int, int]:
+        """Where actor ``index`` is."""
+        return self._of(self.places, index)
+
+    @staticmethod
+    def _of[T](values: Sequence[T], index: int) -> T:
+        expect(index < len(values), f"actor {index}: only the first {PROBE_ACTORS} are probed")
+        return values[index]
 
     @classmethod
     def read(cls, vsync: int, ram: bytes, syms: dict[str, int]) -> Probe:
@@ -78,6 +138,8 @@ class Probe:
         player = "g_anSpyroWorldPosBlock"
         actors = word("g_pActorListBase") & (RAM_SIZE - 1)
         modes = bytes(ram[actors + k * ACTOR_SIZE + ACTOR_MODE] for k in range(PROBE_ACTORS))
+        anims = bytes(ram[actors + k * ACTOR_SIZE + ACTOR_ANIM] for k in range(PROBE_ACTORS))
+        voices = bytes(ram[actors + k * ACTOR_SIZE + ACTOR_VOICE] for k in range(PROBE_ACTORS))
         return cls(
             vsync,
             word("g_nGamestate"),
@@ -92,6 +154,19 @@ class Probe:
             word("g_nLevelKeyState"),
             modes,
             word("g_nTotalDragonsRescued"),
+            word("g_nTotalEggsRecovered"),
+            word("g_nSparxFoodCount"),
+            word("g_nActiveLevelId"),
+            word("g_nSpyroSuperflameTimer"),
+            tuple(word("g_anFlightTargetTally", 4 * k) for k in range(4)),
+            word("g_nFlightTimeRemaining"),
+            word("g_nSkyChunkCount"),
+            anims,
+            voices,
+            tuple(
+                struct.unpack_from("<3i", ram, actors + k * ACTOR_SIZE + ACTOR_POS)
+                for k in range(PROBE_ACTORS)
+            ),
         )
 
     def describe(self, names: dict[int, str]) -> str:
@@ -126,14 +201,23 @@ def binary() -> Path:
 
 
 def run_level(
-    cue: Path, level_id: int, out_dir: Path, frames: int = FRAMES, script: Script | None = None
+    cue: Path,
+    level_id: int,
+    out_dir: Path,
+    frames: int = FRAMES,
+    script: Script | None = None,
+    save: bytes | None = None,
 ) -> RunResult:
-    """Boot ``cue`` straight into ``level_id``, play ``script`` (default SCRIPT),
-    probe the RAM dumps."""
+    """Boot ``cue`` straight into ``level_id``, with a fresh game or ``save``'s
+    progress (``indigo.save_game``), play ``script`` (default SCRIPT), probe the RAM
+    dumps."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("ram*.bin"):
         old.unlink()
-    shots = list(range(PROBE_EVERY, frames, PROBE_EVERY))
+    script = SCRIPT if script is None else script
+    expect(len(script) <= MAX_PRESSES, f"a script of {len(script)} presses: at most {MAX_PRESSES}")
+    every = probe_every(frames)
+    shots = list(range(every, frames, every))
     cmd = [
         str(binary()),
         "--no-config",
@@ -155,12 +239,17 @@ def run_level(
         "--ram-dump",
         str(out_dir / "ram.bin"),
     ]
-    for vsync, buttons, hold in SCRIPT if script is None else script:
+    if save is not None:
+        (out_dir / "start.sav").write_bytes(save)
+        cmd += ["--set", f"debug.start.save={out_dir / 'start.sav'}"]
+    for vsync, buttons, hold in script:
         cmd += ["--press", f"{vsync}:{buttons}:{hold}"]
     for s in shots:
         cmd += ["--shot", str(s)]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT_S)
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=max(TIMEOUT_S, frames / MIN_RATE)
+        )
         log, rc, timed_out = proc.stdout + proc.stderr, proc.returncode, False
     except subprocess.TimeoutExpired as e:
         out = e.stdout or b""

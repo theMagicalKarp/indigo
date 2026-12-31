@@ -1,0 +1,7 @@
+# The flying engine (type 407), a flying train's smoking engine: one
+# animation, its chimney puffing. Attach point 0 seats a car target; the game
+# puffs smoke from attach point 3
+anims = ["Fly"]
+hit_radius = 500
+mesh = "FlyingEngine"
+attach = ["Seat", "Front", "Back", "Smoke"]

@@ -1,0 +1,6 @@
+# The egg thief (type 33): THIEF_ANIM_IDLE, _RUN, (2, unused), _CAUGHT (the
+# egg drops from frame 5), _TAUNT (actor_modes.h); attach point 0 holds the egg
+anims = ["Idle", "Run", "", "Caught", "Taunt"]
+hit_radius = 300
+mesh = "EggThief"
+attach = ["EggHold"]

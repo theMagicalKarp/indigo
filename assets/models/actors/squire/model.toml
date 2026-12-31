@@ -1,0 +1,6 @@
+# The squire (type 395), a little pennant-bearer that runs its ward's ring:
+# LFOLLOW_IDLE, _FOLLOW (its run), (2), _KNOCKED, LFOLLOW_ANIM_TUMBLE (after
+# the knock), _SET_OFF, (6), (7), _TAUNT, (9) (actor_modes.h)
+anims = ["Idle", "Run", "", "Knocked", "Tumble", "SetOff", "", "", "Taunt", ""]
+hit_radius = 360
+mesh = "Squire"

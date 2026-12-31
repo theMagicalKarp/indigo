@@ -1,0 +1,8 @@
+what = "choir: two paired singing path walkers (host 54, `role` 2) share a gate: the player charging both, the first's song sinks it half way and the second's all the way, and the player runs on over it before both songs end"
+frames = 760
+script = [[40, "up", 60], [120, "up+square", 60], [400, "up", 150]]
+
+[check]
+# SINGER_SING, _SING_END, _SETTLE
+seen_modes = [["Alto", 9], ["Alto", 10], ["Alto", 12], ["Bass", 9], ["Bass", 12]]
+x_between = ["Gate.max", "Ground.max"]

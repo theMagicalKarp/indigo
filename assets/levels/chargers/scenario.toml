@@ -1,0 +1,13 @@
+what = "chargers: a charging guard charges the player walking up, rams them (a health) and walks home; charged, it stands unhurt; flamed, it is knocked away and its gem collected, while a guard patrolling the far end keeps its beat"
+frames = 600
+# walk up into its ram, follow it home, charge through it, turn and flame it, fetch the gem
+script = [[40, "up", 100], [230, "up", 60], [300, "square", 40], [370, "down", 8],
+          [385, "circle", 20], [470, "down", 50]]
+
+[check]
+# CHARGER_CHARGE, _RAM, _TURN_BACK, _GO_HOME, _KNOCKED
+seen_modes = [["Guard", 1], ["Guard", 3], ["Guard", 4], ["Guard", 100], ["Guard", 2]]
+health_at = [[100, 3], [150, 2]]
+intact = [["Guard", 375], ["Patroller", 600]]
+gone = ["Guard"]
+gems = 5

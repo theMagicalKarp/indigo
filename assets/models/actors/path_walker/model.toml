@@ -1,0 +1,5 @@
+# The path walker (type 36), a hooded gnome: PATHWALK_WAIT, PATHWALK_PACE,
+# PATHWALK_DYING (plays out, then it is gone) (actor_modes.h)
+anims = ["Wait", "Pace", "Dying"]
+hit_radius = 320
+mesh = "PathWalker"

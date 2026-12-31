@@ -1,0 +1,8 @@
+what = "fences: a one-shot prop (host 42), a fence panel, flamed falls flat and stays so"
+frames = 300
+script = [[40, "up", 58], [100, "circle", 15]]
+
+[check]
+# ONESHOT_HIT, _HIT_DONE
+seen_modes = [["Fence", 3], ["Fence", 4]]
+intact = [["Fence", 300]]

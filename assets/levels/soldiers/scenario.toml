@@ -1,0 +1,10 @@
+what = "soldiers: a patrolling soldier (host 20) alerts at the player walking up, chases and shoves them (a health); flamed, it is knocked away and bursts. Up the field a soldier wandering by a post (`role` 5, its `link`) shouts at the player and runs into it; the player flames the post to pieces, and the soldier crouches where it stood, unhurt"
+frames = 1250
+script = [[40, "up", 75], [320, "up", 15], [425, "circle", 20], [470, "up", 130], [1000, "up", 40], [1080, "circle", 20]]
+
+[check]
+# SOLDIER_ALERT, _CHASE, _SHOVE, _KNOCKED; the hider's TO_POST, ENTER_POST, IN_POST
+seen_modes = [["Patrol", 4], ["Patrol", 1], ["Patrol", 2], ["Patrol", 3], ["Hider", 10], ["Hider", 16], ["Hider", 11]]
+health = 2
+gone = ["Patrol", "Post"]
+intact = [["Hider", 1250]]  # in its post no hit reaches it, even once the post is gone

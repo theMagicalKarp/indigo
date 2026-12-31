@@ -1,0 +1,7 @@
+what = "alarm post guards: an alarm post guard (host 14) with no group to keep watches and shoves the player; flamed, it walks on to its second post; flamed there, it hands off to its partner (waiting unseen across the field), which takes its place and walks on to the third"
+frames = 650
+script = [[40, "up", 45], [90, "up+circle", 30], [260, "up", 80], [400, "up+circle", 30]]
+
+[check]
+# APGUARD_WATCH, _TO_POST, _HANDED_OFF; the partner's TO_POST, WATCH
+seen_modes = [["Guard", 20], ["Guard", 13], ["Guard", 98], ["Mate", 13], ["Mate", 20]]

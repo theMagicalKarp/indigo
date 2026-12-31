@@ -1,0 +1,12 @@
+what = "bog gunners: a bog gunner (host 42, `range` 5) advances on the player walking up and blasts them (a health); charged, it is knocked away and its gem collected; walking on, a lookout by a fence panel (`role` 2, its `partner`) starts at them and blasts them too"
+frames = 600
+# walk up into its blast; charge it; walk on up to the lookout
+script = [[40, "up", 60], [215, "square", 30], [300, "up", 125]]
+
+[check]
+# GUNNER_ADVANCE, _FIRE, _KNOCKED; the lookout's GUNNER_STARTLE
+seen_modes = [["Gunner", 7], ["Gunner", 8], ["Gunner", 5], ["Lookout", 9]]
+health_at = [[150, 3], [225, 2]]
+gone = ["Gunner"]
+intact = [["Lookout", 600], ["Panel", 600]]
+gems = 5

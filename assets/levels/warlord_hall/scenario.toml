@@ -1,0 +1,8 @@
+what = "The warlord (host 63): he throws bombs from his home; the player flames a lane runner for its vault key, chases him to his run's end, flames him, follows him through the door he waits at and flames him again: he falls, three prizes with him (it ends before the ending cutscene, which the disc lacks)"
+frames = 1075
+script = [[40, "up", 14], [70, "circle", 30], [170, "up", 14], [184, "up+cross", 14], [198, "up", 234], [432, "up+circle", 14], [650, "up", 262], [912, "up+circle", 14]]
+
+[check]
+# GNASTY_THROW, _TO_ESCAPE, _RUN, _FLAMED, _AT_DOOR, _STAND, _DEFEATED
+seen_modes = [["Warlord", 2], ["Warlord", 10], ["Warlord", 5], ["Warlord", 7], ["Warlord", 11], ["Warlord", 12], ["Warlord", 8]]
+gone = ["Holder", "Prize1", "Prize2", "Prize3"]

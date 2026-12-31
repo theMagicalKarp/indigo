@@ -1,0 +1,4 @@
+# A low bush: a static prop (types 5, 501), no collision.
+anims = ["Idle"]
+hit_radius = 0
+mesh = "Bush"

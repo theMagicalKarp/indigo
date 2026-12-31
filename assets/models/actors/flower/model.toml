@@ -1,0 +1,4 @@
+# A nodding flower: a static prop (types 105, 172), no collision.
+anims = ["Idle"]
+hit_radius = 0
+mesh = "Flower"

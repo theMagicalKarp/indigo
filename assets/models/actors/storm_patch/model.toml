@@ -1,0 +1,5 @@
+# The storm wizard's storm patch (type 37), creeping along the ground: RIMRIDER_EMERGE,
+# _DRIFT, _SINK, _STOP, (4), _POP (actor_modes.h)
+anims = ["Emerge", "Drift", "Sink", "Stop", "", "Pop"]
+hit_radius = 0
+mesh = "StormPatch"

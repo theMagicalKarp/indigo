@@ -1,0 +1,28 @@
+# The world disc's levels: assets/world/<id>/level.gltf, or for an id without
+# one, a scene named under [levels] (`62 = "causeway"`: assets/levels/<name>, hosted
+# by that id), with an `exit` whirlwind (`{ scene = "causeway", exit = [-2, 2.5, 0] }`)
+# at [forward, left, up] metres if it has none. Levels 11, 21 and 22 need a
+# `balloon`: level 30's balloonist flies there with an egg hint.
+
+ending = "farewell"  # assets/endings/<name>: where the warlord's fall and the vault go on to
+complete = [1, 2, 3, 4, 5, 6]  # the worlds whose levels must hold every wisp, gem and egg the game counts
+
+# Scenarios no level includes, and why: only their own discs play them (`indigo check`).
+[local]
+enemy = "built in Python: tests the builder"
+gems = "built in Python: tests the builder"
+ground = "built in Python: tests the builder"
+lift = "built in Python: tests the builder"
+portal = "built in Python: tests the builder"
+slopes = "built in Python: tests the builder"
+testbed0 = "built in Python: tests the builder"
+vis = "built in Python: tests the builder"
+walls = "built in Python: tests the builder"
+balloons = "level 60's own balloonist and flights: links plays them"
+causeway = "level 60's own gates: links and the tour's sixth leg open them"
+foundry = "a level has one automaton: foundry_return has him"
+warlord_ending = "a level has one warlord: warlord_hall has him, and the tour's sixth leg sees the ending"
+nexus = "level 60's own gates: check starts there on a fresh game"
+round_trip = "level 60's own balloonist and flights: links plays them"
+storm = "a level has one storm wizard: storm_return has him"
+treasury = "level 64's own vault: links plays its way back, the tour's seventh leg its ending"

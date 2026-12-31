@@ -1,0 +1,4 @@
+# The breakable rock (type 401): flame or charge only shakes it, a supercharge
+# shatters it
+anims = [""]
+hit_radius = 560

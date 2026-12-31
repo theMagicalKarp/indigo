@@ -1,0 +1,8 @@
+# The circling bird (type 213), a stout snow gull: CBIRD_PERCH, _CIRCLE (a wing
+# beat), _TAKE_OFF, _LAND, _KNOCKED (it tumbles out of the air), each mode its
+# animation (actor_modes.h). Its sphere is hit but stops nothing, as the
+# originals'
+anims = ["Perch", "Fly", "TakeOff", "Land", "Knocked"]
+hit_radius = 400
+solid = false
+mesh = "Bird"

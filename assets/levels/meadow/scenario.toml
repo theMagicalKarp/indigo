@@ -1,0 +1,16 @@
+what = "core loop: the hazard pool costs a health, a charged ram drops a butterfly the companion eats (health back), companion food, a charged egg thief frees its egg, the exit whirlwind lifts the player back to the hub"
+frames = 1600
+script = [
+  [40, "up", 480],                                             # run the length of the meadow
+  [130, "cross", 20], [160, "cross", 20], [190, "cross", 20],  # out of the pool
+  [215, "square", 40],                                         # charge the ram
+  [345, "square", 30],                                         # charge the thief
+]
+levels = ["hub"]
+
+[check]
+seen_states = ["HAZARD", "LIFT"]
+health = 3  # 2 after the pool, 3 again once the companion eats the butterfly
+food = 1
+eggs = 1
+level = 10

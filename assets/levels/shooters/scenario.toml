@@ -1,0 +1,14 @@
+what = "shooters: a dozing shooter (host 21) wakes as the player walks up, raises its shield, lowers it, aims and fires a shot that knocks them back (a health); charged, it is knocked away and its gem collected, while a guard off to the side keeps behind its shield, aiming, intact"
+frames = 700
+# walk up to wake it; once hit, charge it
+script = [[40, "up", 58], [530, "up+square", 85]]
+
+[check]
+# SHOOTER_WAKE, _SHIELD, _AIM, _FIRE, _KNOCKED; the guard shields and aims
+seen_modes = [["Dozer", 11], ["Dozer", 7], ["Dozer", 6], ["Dozer", 1], ["Dozer", 3], ["Guard", 7], ["Guard", 6]]
+seen_states = ["HURT"]
+health_at = [[450, 3], [475, 2]]
+intact = [["Guard", 700]]
+gone = ["Dozer"]
+gems = 5
+health = 2

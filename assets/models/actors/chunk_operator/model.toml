@@ -1,0 +1,5 @@
+# The chunk operator (type 302), a goggled engineer with coils on its back:
+# CHUNKOP_WAIT, _RUN, _START, _KNOCKED, _FLINCH (actor_modes.h)
+anims = ["Wait", "Run", "Start", "Knocked", "Flinch"]
+hit_radius = 400
+mesh = "ChunkOperator"

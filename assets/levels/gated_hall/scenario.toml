@@ -1,0 +1,8 @@
+what = "a hub (level 10) whose exit-gated prop keeps its gate shut on a fresh game: no level exited yet (the `annex` scenario opens it)"
+frames = 300
+script = [[40, "down", 200]]
+levels = ["annex"]
+
+[check]
+x_between = ["Gate.max", "Spawn"]
+gems = 1

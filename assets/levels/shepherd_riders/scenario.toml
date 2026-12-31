@@ -1,0 +1,8 @@
+what = "shepherd riders: a shepherd (host 31, `post` 5) throwing crooks sees the player come near and leaps onto the back of its `partner`, a guard captain (`post` 2), who carries it after the player; the captain flamed away, the shepherd is thrown clear and comes itself; charged, it is knocked away and its gem collected"
+frames = 760
+script = [[60, "up", 110], [215, "circle", 16], [240, "circle", 16], [265, "circle", 16], [330, "up+square", 60], [420, "up", 60]]
+
+[check]
+# SHEPHERD_LEAP_ON, _RIDE, _THROWN, _KNOCKED; CAPTAIN_SET_HOME, _STALK, _KNOCKED
+seen_modes = [["Leaper", 16], ["Leaper", 17], ["Leaper", 18], ["Leaper", 3], ["Carrier", 10], ["Carrier", 11], ["Carrier", 3]]
+gone = ["Leaper", "Carrier"]

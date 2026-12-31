@@ -21,11 +21,27 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
-from indigo import config, game, iso, level, pete
+from indigo import (
+    actor_kinds,
+    assets,
+    budget,
+    config,
+    conventions,
+    ending,
+    game,
+    gltf,
+    iso,
+    level,
+    pete,
+    quota,
+)
 from indigo.binio import FormatError, expect
+from indigo.builder import Built, Level
 from indigo.geom import player as geom_player
+from indigo.gltf_import import import_gltf
 from indigo.run import GS_GAMEPLAY, RunResult, player_state_names, run_level
 from indigo.scenarios import Scenario, registry
 
@@ -76,8 +92,10 @@ def exe_bytes(exe: Path) -> bytes:
     return data
 
 
-def overlay_bytes(overlays: Path, index: int) -> bytes:
-    """Level index ``index``'s overlay."""
+def overlay_bytes(overlays: Path, index: int | None) -> bytes:
+    """Level index ``index``'s overlay, or the credits' (None)."""
+    if index is None:
+        return _need(overlays / "credits.ovl", "the --overlays input: the credits' overlay")
     return overlay_file(overlays, index).read_bytes()
 
 
@@ -98,15 +116,88 @@ def scenarios_or_exit() -> dict[str, Scenario]:
         sys.exit(f"indigo: {e}")
 
 
+def way_stations(levels: list[Built]) -> list[Built]:
+    """A level for each of ``stops``."""
+    return [way_station(k).build() for k in stops(levels)]
+
+
+def stops(levels: list[Built]) -> list[int]:
+    """The id of every level a balloonist could fly to that a disc of
+    ``levels`` lacks, where the game would hang: once goals or level 60's
+    balloonist unlock them, any hub, and from level 30 an egg thief's level."""
+    if not any(_is_balloonist(a.type) for b in levels for a in b.slot.archive.actors):
+        return []
+    carried = {b.level_id for b in levels}
+    return [k for k in (*actor_kinds.HUBS, *actor_kinds.HINT_LEVELS) if k not in carried]
+
+
+def _is_balloonist(actor_type: int) -> bool:
+    return actor_type - actor_kinds.BALLOONIST in range(len(actor_kinds.HUBS))
+
+
+def way_station(level_id: int) -> Level:
+    """The ``way_station`` scene as level ``level_id``: with its hub's own
+    balloonist, or none where no overlay runs one."""
+    directory = assets.level_dir("way_station")
+    g = gltf.load(directory / "level.gltf")
+    for n in g.nodes:
+        if n.extras.get(conventions.TYPE.key) == actor_kinds.BALLOONIST:
+            if level_id in actor_kinds.HUBS:
+                n.extras[conventions.TYPE.key] += actor_kinds.HUBS.index(level_id)
+            else:
+                n.extras.clear()
+    return import_gltf(g, level_id, directory).level
+
+
+def _ending_slots(name: str, e: ending.Ending, levels: list[Built]) -> dict[int, bytes]:
+    """The slots of what the disc's warlord or vault timer goes on to."""
+    types = {a.type for b in levels for a in b.slot.archive.actors}
+    ids = {b.level_id for b in levels}
+    warlord, loot = actor_kinds.WARLORD in types, actor_kinds.VAULT_TIMER in types
+    expect(warlord or loot, f"{name}: an ending, but nothing that starts one: place the "
+           f"warlord (type {actor_kinds.WARLORD}) or a vault timer "
+           f"({actor_kinds.VAULT_TIMER})")  # fmt: skip
+    for plays, hub in ((warlord, ending.WARLORD_HUB), (loot, ending.LOOT_HUB)):
+        expect(not plays or hub in ids, f"{name}: the credits return to level {hub}, which the "
+               "disc does not carry (scenario.toml levels)")  # fmt: skip
+    return ending.slots(e, warlord=warlord, loot=loot)
+
+
 def write_disc(name: str, sc: Scenario, emulator: Emulator | None, out_dir: Path) -> Path:
     """Write scenario ``sc``'s disc to ``out_dir`` (blank, or with ``emulator``'s
     EXE and overlays); returns its .cue."""
-    built = sc.build().build()
+    lvls = [sc.build()] + [more() for more in sc.more_levels]
+    # a portal shows its destination's sky, when the disc carries it
+    skies = {lv.level_id: lv.built_sky() for lv in lvls if lv.has_sky_chunks}
+    for lv in lvls:
+        lv.destination_skies = skies
+    levels = [lv.build() for lv in lvls]
+    levels += way_stations(levels)
+    built = levels[0]
     slots = {game.PETE_SLOT: pete.encode(built.pete)}
-    for b in [built] + [more().build() for more in sc.more_levels]:
+    for b in levels:
         slot = game.data_slot(b.level_id)
         expect(slot not in slots, f"two levels with id {b.level_id}")
         slots[slot] = level.encode(b.slot)
+    for b in levels:
+        hub = b.level_id // 10 * 10
+        exits = any(a.type == actor_kinds.LEVEL_EXIT for a in b.slot.archive.actors)
+        expect(not exits or game.data_slot(hub) in slots,
+               f"{name}: level {b.level_id}'s exit returns to level {hub}, which the disc does "
+               "not carry (scenario.toml levels)")  # fmt: skip
+    ports = {b.level_id for b in levels if any(a.type == actor_kinds.BALLOON
+                                                for a in b.slot.archive.actors)}  # fmt: skip
+    for b in levels:
+        for a in b.slot.archive.actors:
+            if not _is_balloonist(a.type):
+                continue
+            for hub in actor_kinds.balloon_flights(b.level_id):
+                expect(game.data_slot(hub) not in slots or hub in ports,
+                       f"{name}: level {b.level_id}'s balloonist flies to level {hub}, which "
+                       "places no balloon: a level a flight lands in is placed by its spawn only "
+                       "with one")  # fmt: skip
+    if sc.ending is not None:
+        slots |= _ending_slots(name, sc.ending(), levels)
     if emulator is None:
         cue = iso.write(None, iso.wad(slots), out_dir)
     else:
@@ -115,16 +206,31 @@ def write_disc(name: str, sc: Scenario, emulator: Emulator | None, out_dir: Path
         cue = iso.write(exe_bytes(exe), iso.wad(full), out_dir)
     (out_dir / "scenario.json").write_text(
         json.dumps(
-            {"scenario": name, "level_id": built.level_id, "spawn": built.slot.archive.spawn.pos}
+            {
+                "scenario": name,
+                "level_id": built.level_id,
+                "spawn": built.slot.archive.spawn.pos,
+                "spawns": {b.level_id: b.slot.archive.spawn.pos for b in levels},
+                "used": {
+                    b.level_id: budget.used(b, slots[game.data_slot(b.level_id)]) for b in levels
+                },
+                "holds": {
+                    b.level_id: quota.count(b.level_id, b.slot.archive.actors) for b in levels
+                },
+            }
         )
         + "\n"
     )
     return cue
 
 
-def verdict(r: RunResult, end_z: int) -> list[str]:
+FLYING = frozenset({"FLY", "FLY_CLIMB", "FLY_DIVE"})  # SPYRO_ST_* of a flying player
+
+
+def verdict(r: RunResult, end_z: int, flight: bool = False) -> list[str]:
     """Problems with a scenario run (empty = it passed): ``end_z`` is the height
-    the player's centre must end at, standing."""
+    the player's centre must end at, standing (in a ``flight`` level, or
+    flying anywhere)."""
     out = []
     if r.timed_out:
         out.append("hung (timeout)")
@@ -139,6 +245,8 @@ def verdict(r: RunResult, end_z: int) -> list[str]:
     if last.gamestate != GS_GAMEPLAY:
         out.append(f"ended in gamestate {last.gamestate} at VSync {last.vsync}, not gameplay")
     names = player_state_names()
+    if flight and names.get(last.state) in FLYING:
+        return out
     if last.airborne or abs(last.pos[2] - end_z) > GROUND_SLACK:
         state = names.get(last.state, str(last.state))
         out.append(
@@ -175,6 +283,18 @@ def frame_problems(r: RunResult) -> list[str]:
     ]
 
 
+def checked(check: Callable[[RunResult], list[str]], r: RunResult) -> list[str]:
+    """``check``'s problems with a run; one that cannot be made (no probe at its VSync,
+    no such actor, a value of the wrong kind) is the run's failure, not the end of the
+    others."""
+    try:
+        return check(r)
+    except FormatError as e:
+        return [str(e)]
+    except (ValueError, TypeError, LookupError) as e:
+        return [f"a check could not be made: {type(e).__name__}: {e}"]
+
+
 def check(names: list[str]) -> None:
     """Build each scenario's blank disc and play it in the native build."""
     player_strip()
@@ -186,9 +306,10 @@ def check(names: list[str]) -> None:
         meta = json.loads((out / "scenario.json").read_text())
         sc = scenarios[name]
         r = run_level(cue, meta["level_id"], out, sc.frames, sc.script)
-        problems = verdict(r, sc.end_height(meta["spawn"][2])) + frame_problems(r)
+        flight = meta["level_id"] in game.FLIGHT_LEVELS
+        problems = verdict(r, sc.end_height(meta["spawn"][2]), flight) + frame_problems(r)
         if sc.check and r.ram:
-            problems += sc.check(r)
+            problems += checked(sc.check, r)
         state_names = player_state_names()
         print(f"== {name}: {'PASS' if not problems else 'FAIL'} ({sc.what})")
         print(f"   in play at VSync {r.in_play}, ran {r.frames} VSyncs; output {out}")

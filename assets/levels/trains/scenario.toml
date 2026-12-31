@@ -1,0 +1,8 @@
+what = "trains: a flight level (host 15): a flying train (an engine and two cars, a target riding each car) flies an oval whose near side runs down the player's line toward the player; flamed head-on, the first car's target bursts and its blast takes the other target, the cars and the engine"
+frames = 600
+script = [[358, "circle", 20]]
+
+[check]
+tally = [2]  # the car targets' class: the burst blasts the other one too
+gone = ["Engine", "Car1", "Car2", "Target1", "Target2"]
+state = "FLY"

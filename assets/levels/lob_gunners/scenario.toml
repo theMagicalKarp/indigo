@@ -1,0 +1,10 @@
+what = "lob gunners: a lob gunner (host 62) lobs bombs at the player coming up the field, one bursting by them (a health); up close it swipes at them; flamed, it is knocked away, its gem collected"
+frames = 700
+# walk up the field through its lobs, into its swipe; flame it there, turning about to it
+script = [[40, "up", 30], [300, "up", 25], [330, "up+circle", 25], [470, "circle", 20], [520, "down+circle", 20]]
+
+[check]
+# LOBGUN_LOB, _SWIPE, _KNOCKED
+seen_modes = [["Lobber", 5], ["Lobber", 3], ["Lobber", 4]]
+seen_states = ["KNOCKBACK_2"]
+gone = ["Lobber"]

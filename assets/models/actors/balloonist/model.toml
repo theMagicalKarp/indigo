@@ -1,0 +1,7 @@
+# A hub's balloonist (types 187..192), standing on his origin, facing +X: his
+# one animation, rocking on his heels and beckoning, loops while he waits and
+# talks. Solid, but narrow enough that a player bumping into him is within
+# talking range (0x780)
+anims = ["Idle"]
+hit_radius = 400
+mesh = "Balloonist"

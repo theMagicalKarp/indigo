@@ -1,0 +1,5 @@
+# The bell post (type 475): BELLPOST_IDLE, _RING, _SCORCH (flamed: knocked
+# askew), _FLAMED, _FLAMED_RING (actor_modes.h)
+anims = ["Idle", "Ring", "Scorch", "Scorched", "ScorchedRing"]
+hit_radius = 380
+mesh = "BellPost"

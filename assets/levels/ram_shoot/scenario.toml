@@ -1,0 +1,8 @@
+what = "ram shoot: the player coming within a bolt guard's `range` (host 41), it shoots the three roaming rams that name it (`shot_by`), one after another; walking on, the player cues a second guard, whose whole `group` runs its paths with it"
+frames = 900
+script = [[60, "up", 65], [500, "up", 60]]
+
+[check]
+# BGUARD_FACE_LINK, _FIRE_AT_LINK; RAM_KNOCKED; BGUARD_RUN
+seen_modes = [["Hunter", 20], ["Hunter", 21], ["Ram1", 3], ["Ram2", 3], ["Ram3", 3], ["Left", 10], ["Right", 10]]
+gone = ["Ram1", "Ram2", "Ram3"]

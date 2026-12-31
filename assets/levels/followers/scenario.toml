@@ -1,0 +1,9 @@
+what = "followers: a flamed chest (host 12) breaks, dropping its own gem, and the three followers it holds drop theirs in turn where each stands; all collected, while another chest's follower stays held"
+frames = 500
+# walk up to the chest and flame it; walk on over the gems
+script = [[40, "up", 70], [130, "circle", 30], [200, "up", 80]]
+
+[check]
+intact = [["GemA", 100], ["Kept", 500]]
+gone = ["Chest", "GemA", "GemB", "GemC"]
+gems = 50

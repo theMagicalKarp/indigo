@@ -1,0 +1,4 @@
+# A ground-aligned prop (types 222..224), a mossy standing stone: it tilts to
+# the ground under it on its first frame
+anims = [""]
+hit_radius = 200

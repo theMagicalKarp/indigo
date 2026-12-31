@@ -1,0 +1,10 @@
+what = "Hooded guards: a horn lookout (host 24) blows its horn as the player walks up and the hooded guard it watches over gives chase, rushes them, butting them back (a health), brakes toward its path and stands guard"
+frames = 600
+script = [[40, "up", 30]]
+
+[check]
+# the lookout's GLOOK_ROUSE; the guard's SGUARD_CHASE, _RUSH, _BRAKE, _RECOVER, _GUARD
+seen_modes = [["Lookout", 10], ["Guard", 1], ["Guard", 4], ["Guard", 6], ["Guard", 7], ["Guard", 8]]
+seen_states = ["KNOCKBACK_2"]
+intact = [["Lookout", 600]]
+health = 2

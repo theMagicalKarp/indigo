@@ -1,0 +1,4 @@
+# Companion food (type 15), in every level: a pickup; 20 make a 1-up
+anims = [""]
+hit_radius = 120
+mesh = "CompanionFood"

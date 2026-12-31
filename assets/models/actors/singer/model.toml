@@ -1,0 +1,8 @@
+# The singing path walker (type 126), a round little friar: a pose per mode,
+# SINGER_IDLE, _TURN, _REST, _WALK, _WATCH, (5, unused), SINGER_ANIM_THROWN and
+# SINGER_LANDED (a rider's, unsupported), _STRUCK (plays out, then it sings),
+# _SING, _SING_END, (11, unused), _SETTLE (plays out, then it rests)
+# (actor_modes.h)
+anims = ["Idle", "Turn", "Rest", "Walk", "Watch", "", "", "", "Struck", "Sing", "SingEnd", "", "Settle"]
+hit_radius = 360
+mesh = "Singer"

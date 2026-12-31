@@ -1,0 +1,7 @@
+# The fireball cannon (type 225): FBCANNON_ANIM_REST, _TURN_NEG, _TURN_POS
+# (its crew turning it) and _FIRE (its code goes back to REST from frame 8)
+# (actor_modes.h). Its fuse smokes at attach point 3
+anims = ["Rest", "TurnNeg", "TurnPos", "Fire"]
+hit_radius = 512
+mesh = "FireballCannon"
+attach = ["Point0", "Point1", "Point2", "Point3"]

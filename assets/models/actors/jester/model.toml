@@ -1,0 +1,7 @@
+# The jester (type 150), on a spring: JACQUES_WATCH (his hops too), (1), _THROW (a
+# rock over his head, let go on frame 4), _DEFEATED (actor_modes.h). He holds the rock
+# between attach points 1 and 2
+anims = ["Watch", "", "Throw", "Defeated"]
+hit_radius = 512
+mesh = "Jester"
+attach = ["Face", "HandL", "HandR"]

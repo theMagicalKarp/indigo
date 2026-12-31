@@ -1,0 +1,6 @@
+# The flying car (type 408), a flying train's car: one animation, rocking.
+# Its car target (type 78) rides attach point 0
+anims = ["Fly"]
+hit_radius = 500
+mesh = "FlyingCar"
+attach = ["Seat"]

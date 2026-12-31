@@ -1,0 +1,9 @@
+what = "callers: two boulder throwers (type 102, host 44) `circles` a gatekeeper (170), which swings one, then the other, at the player as they come within its `reach` (the first costs a health; the second flies over them); another gatekeeper `hops` to the far post as the player walks on"
+frames = 900
+script = [[150, "up", 60], [420, "up", 110]]
+
+[check]
+# GATEKEEPER_KEYS_WAIT, _RECOVER, _WATCH; BTHROW_PAIR_WAIT, _CIRCLE, _READY, _HURTLE
+seen_modes = [["Caller", 41], ["Caller", 44], ["Caller", 2], ["Left", 41], ["Left", 42], ["Left", 43], ["Right", 40], ["Right", 43]]
+gone = ["Left", "Right"]
+health = 2

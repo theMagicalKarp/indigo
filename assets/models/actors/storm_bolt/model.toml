@@ -1,0 +1,5 @@
+# The bolt a storm patch calls down (type 39), turned to the camera; it hangs
+# 0x400 under the patch, so it starts a metre up.
+anims = ["Crackle"]
+hit_radius = 0
+mesh = "StormBolt"

@@ -1,0 +1,9 @@
+what = "shepherd flocks: two shepherds (host 31, `post` 1, one `group`) run to their posts as the player comes; two more (6) walk their paths, facing each other where they meet, then close in from both sides and swing at the player who comes between them (a health); beyond, a patroller (7) leaves its round to chase"
+frames = 1300
+script = [[60, "up", 335], [700, "up", 160]]
+
+[check]
+# SHEPHERD_CHASE, _SWING
+seen_modes = [["RunA", 2], ["RunB", 2], ["PairA", 2], ["PairA", 4], ["PairB", 2], ["Walker", 2]]
+seen_anims = [["PairA", 14]]  # SHEPHERD_ANIM_FACE_PARTNER
+seen_states = ["HURT_PINNED"]

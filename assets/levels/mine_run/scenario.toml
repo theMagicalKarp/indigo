@@ -1,0 +1,9 @@
+what = "mine run: (host 61) a charged floating mine runs into the barrel a mount carries: both burst and the mount is knocked away; a charge into a sealed hatch opens it and its mine runs up the field, bursting by a barrel, which bursts too"
+frames = 600
+script = [[40, "up+square", 200], [330, "up+square", 60]]
+
+[check]
+# FLOATBARREL_RUN; MOUNT_KNOCKED; HATCH_OPEN; the far barrel's FLOATBARREL_BLAST
+seen_modes = [["Mine", 4], ["Mount", 2], ["Hatch", 2], ["Barrel", 3]]
+intact = [["Barrel", 350]]
+gone = ["Mine", "Rider", "Mount", "Barrel"]

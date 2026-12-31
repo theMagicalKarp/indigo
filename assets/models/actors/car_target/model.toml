@@ -1,0 +1,3 @@
+# The car target (type 78), a target riding a flying car; flamed, it bursts
+anims = [""]
+hit_radius = 360

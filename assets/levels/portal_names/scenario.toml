@@ -1,0 +1,6 @@
+what = "portal names: walking up toward a portal name sign (host 20, `names` 21), the player brings the camera near and it spells out level 21's name in floating letters"
+frames = 300
+script = [[40, "up", 80]]
+
+[check]
+seen_modes = [["Sign", 1]]  # PORTALNAME_NEAR: spelled out

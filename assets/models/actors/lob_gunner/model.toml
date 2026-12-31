@@ -1,0 +1,14 @@
+# The lob gunner (type 148), a bomb-slinger: LOBGUN_WATCH, LOBGUN_ANIM_FIDGET,
+# _WALK, _SWIPE (frames 9..12 strike), _KNOCKED, _LOB (a bomb in hand at frame 5,
+# gone at 0xA) (actor_modes.h)
+anims = ["Watch", "Watch", "Walk", "Swipe", "Knocked", "Lob"]
+hit_radius = 420
+mesh = "LobGunner"
+attach = ["Mitt"]
+
+[hurt]  # its swipe's frames 9..12, as the originals' (a 2600 capsule)
+at = "Mitt"
+radius = 1400
+anims = ["Swipe"]
+start = 9
+stop = 13

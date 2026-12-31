@@ -1,0 +1,13 @@
+what = "sentries: a sentry (host 11) circles in on the player and lunges, knocking them back (a health), while another waits its turn; charged, it spins away and bursts, its gem collected"
+frames = 600
+# walk up a little; charge it as it recovers from its lunge
+script = [[40, "up", 20], [150, "up+square", 30]]
+
+[check]
+# SENTRY_CIRCLE, _LUNGE, _KNOCKED
+seen_modes = [["Sentry", 1], ["Sentry", 3], ["Sentry", 2]]
+seen_states = ["KNOCKBACK_2"]
+gone = ["Sentry"]
+intact = [["Other", 600]]
+gems = 5
+health = 2

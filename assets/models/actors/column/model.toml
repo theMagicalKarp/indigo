@@ -1,0 +1,4 @@
+# A stone column: a static prop (type 80).
+anims = ["Idle"]
+hit_radius = 360
+mesh = "Column"

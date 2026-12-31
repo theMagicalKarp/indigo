@@ -1,0 +1,5 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[gliders]  # the HUD's fourth class of target, after the level's flight chests
+check = { tally = [1, 1, 0, 1], seen_modes = [["Banker", 1], ["Banker", 2]], gone = ["Banker", "Ring", "Target"], intact = [["Glider", 600]], state = "FLY" }

@@ -1,0 +1,9 @@
+what = "patrollers: a flock of three path patrollers (one group) flees along its path together as the player comes near; the player charges through it, knocking two away and collecting their gems, while the third runs on"
+frames = 500
+script = [[40, "up", 300], [100, "square", 100]]  # run at the flock, charging
+
+[check]
+seen_modes = [["Hen", 2], ["HenL", 2], ["HenR", 2], ["Hen", 3], ["HenR", 3]]  # PATROLLER_FLEE, _KNOCKED
+gone = ["Hen", "HenR"]
+intact = [["HenL", 475]]
+gems = 10

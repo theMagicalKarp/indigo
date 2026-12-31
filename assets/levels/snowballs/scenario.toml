@@ -1,0 +1,13 @@
+what = "snowballs: a snowball thrower (host 23) wakes and throws a snowball at the player; charged, it is knocked away and bursts, its gem collected; walking on, a quicker one (type 212, `wake` 9) wakes, throws, and its snowball costs a health"
+frames = 700
+# step up; charge the thrower while it throws; walk on to the quick one
+script = [[40, "up", 20], [130, "up+square", 90], [300, "up", 100]]
+
+[check]
+# SNOWTHROW_ADVANCE, _THROW, _KNOCKED; the quick one's _THROW, _RETREAT
+seen_modes = [["Thrower", 1], ["Thrower", 2], ["Thrower", 3], ["Quick", 2], ["Quick", 4]]
+seen_states = ["HURT"]
+gone = ["Thrower"]
+intact = [["Quick", 700]]
+gems = 5
+health = 2

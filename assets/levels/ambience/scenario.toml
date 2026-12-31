@@ -1,0 +1,8 @@
+what = "ambience: ambient sounds (host 11) about a field: a brook, birds and frogs calling now and then, a bird flying round its path; a waterfall up the field carries too short a way for the player to hear"
+frames = 700
+script = [[40, "up", 40]]
+
+[check]
+# (the birds' calls are short enough to fall between probes)
+heard = ["Brook", "Flyer", "Frogs"]
+silent = ["Far"]

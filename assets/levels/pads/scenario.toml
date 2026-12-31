@@ -1,0 +1,7 @@
+what = "pads: running over five pressure switches cues the sequenced prop, which sinks the gate ahead; the player runs on through"
+frames = 700
+script = [[40, "up", 600]]
+
+[check]
+seen_modes = [["Door", 99]]  # SEQPROP_DONE: the gate's animation halted at its end
+x_between = ["Gate.max", "Ground.max"]

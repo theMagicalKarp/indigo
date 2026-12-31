@@ -26,7 +26,9 @@ count word)`` of records that step through a table of steps:
 
 Keyframe kinds (``TickWorldChunkAnimations`` / ``RenderWorldChunks``) copy or
 blend fixed-size keyframes into a world chunk's mesh (vertex / colour words)
-or, for the vertex-morph list, into a run of world collision triangles.
+or, for the vertex-morph list, into a run of world collision triangles. A
+morph keyframe's triangle has signed z deltas (``collision._pack_morph_tri``)
+and no flags: the engine rebuilds each triangle's z word from it.
 
 Pointers (Actor.state and the heap's internal pointers) are stored here
 relative to the state heap, so the heap can move.
@@ -133,6 +135,8 @@ class CollisionMorph:
     head: AnimHead
     first_tri: int  # world collision triangle index
     steps: list[Step] = field(default_factory=list)
+    # per key, per triangle: its corners and flags (a keyframe has no room for
+    # flags: they read back 0, and the engine clears the triangle's)
     keys: list[list[tuple[tuple[Vec3, Vec3, Vec3], int]]] = field(default_factory=list)
 
 
@@ -238,7 +242,9 @@ def _decode_anim(kind: str, d: bytes, o: int, end: int) -> WorldAnim:
         keys = []
         for k in range(o + key_off, end, size):
             ws = struct.unpack_from(f"<{3 * n_tris}I", d, k)
-            keys.append([collision._unpack_tri(*ws[3 * t : 3 * t + 3]) for t in range(n_tris)])
+            keys.append(
+                [(collision._unpack_morph_tri(*ws[3 * t : 3 * t + 3]), 0) for t in range(n_tris)]
+            )
         return CollisionMorph(head, first, steps, keys)
     chunk, key_bytes = a, b
     expect(key_bytes % 4 == 0 and key_bytes > 0, f"{kind}: keyframe size")
@@ -267,7 +273,7 @@ def _encode_anim(a: WorldAnim) -> bytes:
         n = len(a.keys[0]) if a.keys else 0
         expect(n > 0 and all(len(k) == n for k in a.keys), "collision morph keyframe sizes")
         keys = b"".join(
-            struct.pack(f"<{3 * n}i", *(w for v, f in key for w in collision._pack_tri(v, f)))
+            struct.pack(f"<{3 * n}i", *(w for v, _ in key for w in collision._pack_morph_tri(v)))
             for key in a.keys
         )
         return h + struct.pack("<HHI", n, a.first_tri, key_off) + steps + keys

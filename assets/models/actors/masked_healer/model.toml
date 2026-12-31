@@ -1,0 +1,11 @@
+# The masked healer (type 371), a healer with a gem-topped staff: SHEMP_ANIM_IDLE,
+# _DYING (3), _ROAR (7), _WALK (9), _WINDUP (0xA), _TURN (0xB, frames 0x14 on loop as he
+# sweeps), _STUNNED (0xE, frames 0xF on loop as he runs off, sparks at his seat), _STRIKE,
+# _SLAM (raised 0x16..0x30, down at 0x34), _STAND (0x12), _GESTURE (actor_modes.h)
+anims = [
+  "Idle", "", "", "Dying", "", "", "", "Roar", "", "Walk", "Windup", "Turn", "", "",
+  "Stunned", "Strike", "Slam", "", "Stand", "Gesture",
+]
+hit_radius = 1100
+mesh = "MaskedHealer"
+attach = ["Seat"]

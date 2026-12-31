@@ -1,0 +1,13 @@
+what = "post guards: a post guard (host 12) waiting between two posts runs out to the one on the lane as the player walks up and hops there, spear readied; charged, it is knocked spinning away and its gem collected; walking on, a watcher up the field starts hopping, and two ambushers by the far wall shout and run down toward the lane, hopping at the player; a lunge hurts them (a health)"
+frames = 700
+# walk up to the post; charge the guard; walk on up the lane
+script = [[40, "up", 95], [300, "up+square", 40], [400, "up", 120]]
+
+[check]
+# POSTGUARD_TO_POST, _HOP, _KNOCKED; the others' _HOP
+seen_modes = [["Picker", 3], ["Picker", 1], ["Picker", 2], ["Watcher", 1], ["AmbushA", 1],
+              ["AmbushB", 1]]
+gone = ["Picker"]
+intact = [["Watcher", 700], ["AmbushA", 700], ["AmbushB", 700]]
+gems = 5
+health = 2

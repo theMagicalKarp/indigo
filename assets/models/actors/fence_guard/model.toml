@@ -1,0 +1,8 @@
+# The fence guard (type 203), a guard of nailed pickets with a club:
+# FGUARD_ASLEEP, _WAKE, _WATCH, _ATTACK (its code winds it round frames
+# 0xA..0x1E, swings from 0x1F and strikes over 0x2D..0x32), (4)
+# (actor_modes.h). Its six pieces fly from attach points 0..5
+anims = ["Asleep", "Wake", "Watch", "Attack", "Extra"]
+hit_radius = 700
+mesh = "FenceGuard"
+attach = ["Piece0", "Piece1", "Piece2", "Piece3", "Piece4", "Piece5"]

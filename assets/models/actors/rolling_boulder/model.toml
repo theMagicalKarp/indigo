@@ -1,0 +1,6 @@
+# The rolling boulder (type 57) a boulder thrower hurls: BOULDER_WHOLE and
+# BOULDER_SHARD, the pieces it bursts into (actor_modes.h). Its origin is
+# its centre
+anims = ["Whole", "Shard"]
+hit_radius = 0
+mesh = "RollingBoulder"

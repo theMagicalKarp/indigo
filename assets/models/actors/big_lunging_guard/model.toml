@@ -1,0 +1,24 @@
+# The big lunging guard (type 130), a tusked beast in a dark shell: as the
+# lunging guard's, LGUARD_IDLE, _PACE, _LUNGE (looping 5..0xF, its strike
+# from 0x10, a growl at 6) and _KNOCKED as the big kind, then crouched as the
+# small (actor_modes.h)
+anims = ["BigIdle", "BigPace", "BigLunge", "BigKnocked", "SmallIdle", "SmallPace", "SmallLunge",
+         "SmallKnocked"]
+hit_radius = 600
+mesh = "BigLungingGuard"
+attach = ["Snout"]
+
+[[hurt]]  # the big strike hurts a player before it (the originals' a 1700 sphere)
+at = "Snout"
+radius = 1400
+anims = ["BigLunge"]
+start = 0x10
+stop = 0x14
+
+[[hurt]]  # the small lunge butts a player back (the originals' a 1500 sphere)
+at = "Snout"
+radius = 900
+anims = ["SmallLunge"]
+event = "knockback"
+start = 3
+stop = 6

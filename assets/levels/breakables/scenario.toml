@@ -1,0 +1,16 @@
+what = "breakables: a supercharge shatters a rock, a charge blows a wall into rubble, a flamed boulder cracks, smokes and bursts"
+frames = 900
+script = [
+  [40, "up+square", 120],  # charge down the booster ramp: a supercharge shatters the rock (gem 5)
+  [220, "up+square", 60],  # charge the wall
+  [330, "up", 65],         # walk up to the boulder
+  [420, "circle", 30],     # flame it: it cracks and smokes, then bursts
+  [700, "up", 40],         # on over its gem 5
+]
+end_z = "Ground.top"
+
+[check]
+seen_states = ["SUPERCHARGE"]
+intact = [["Boulder", 525]]  # flamed (VSync 420..450), still cracking
+gone = ["Rock", "Wall", "Boulder"]
+gems = 10

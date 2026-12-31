@@ -1,0 +1,4 @@
+# The glow a bolt sentry holds while it throws (type 32,
+# `ACTOR_TYPE_CARRIED_EGG`)
+anims = [""]
+hit_radius = 0

@@ -1,0 +1,6 @@
+# The path guard (type 283), a robed druid in a pointed hat: PATHGUARD_WALK,
+# PATHGUARD_THROW (a split shot, type 38, leaves on frames 0, 2 and 6: keep it
+# longer), PATHGUARD_KNOCKED (plays out, then it bursts) (actor_modes.h)
+anims = ["Walk", "Throw", "Knocked"]
+hit_radius = 380
+mesh = "PathGuard"

@@ -1,0 +1,10 @@
+what = "grabbers: a grabber (host 42) rises from its lair as the player walks up, rushes them, seizes and carries them, and throws them clear (a health), then goes back to its lair"
+frames = 1000
+script = [[40, "up", 30]]
+
+[check]
+# GRABBER_RUSH, _SEIZE, _CARRY, _THROW, _RETREAT
+seen_modes = [["Grabber", 1], ["Grabber", 10], ["Grabber", 11], ["Grabber", 12], ["Grabber", 2]]
+seen_states = ["KNOCKBACK_2"]
+intact = [["Grabber", 1000]]
+health = 2

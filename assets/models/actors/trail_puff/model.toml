@@ -1,0 +1,4 @@
+# The puffs a trail bomb leaves (type 168), gone once their animation ends
+anims = ["Puff"]
+hit_radius = 0
+mesh = "TrailPuff"

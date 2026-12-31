@@ -1,0 +1,9 @@
+# The bolt sentry (type 467), an armoured sentry with a tall rod: each mode its
+# animation (BSENTRY_IDLE, _PATROL, _ROUSE, _WATCH, _THROW (the bolt held at
+# attach point 0 from frame 0xF, let go at 0x1C), _LOWER, _KNOCKED, _RECOVER,
+# _CUE, _LEAP, _SUMMON; actor_modes.h). Its guards stream from attach point 1
+# (the rod's tip) to 0
+anims = ["Idle", "Walk", "Rouse", "Watch", "Throw", "Lower", "Knocked", "Recover", "Cue", "Leap", "Summon"]
+hit_radius = 480
+mesh = "BoltSentry"
+attach = ["Hand", "RodTip"]

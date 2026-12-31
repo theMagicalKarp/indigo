@@ -1,0 +1,6 @@
+# The carrier (type 109), a broad-winged moth: its flight, then its flight
+# escorting beside the player, left and right (CarrierState.mode's side). No
+# collision, as the original's.
+anims = ["Fly", "EscortLeft", "EscortRight"]
+hit_radius = 0
+mesh = "Carrier"

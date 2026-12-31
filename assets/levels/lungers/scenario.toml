@@ -1,0 +1,15 @@
+what = "lungers: a lunger (host 14) leaps at the player walking up, crushing and pinning them (a health), and walks home; flamed there, it recoils and leaps again, missing the player running on; flamed again, it is knocked away and its gem collected, while another far off waits on"
+frames = 550
+# walk up to it; once free, follow it home and flame it; run on past its leap,
+# then turn back and flame it again
+script = [[40, "up", 84], [250, "up", 20], [330, "up+circle", 20], [430, "down+circle", 25]]
+
+[check]
+# LUNGER_LEAP, _GO_HOME, _RECOIL, _KNOCKED
+seen_modes = [["Lunger", 2], ["Lunger", 100], ["Lunger", 13], ["Lunger", 4], ["Sleeper", 0]]
+seen_states = ["HURT_PINNED"]
+health_at = [[150, 3], [175, 2]]
+intact = [["Sleeper", 550]]
+gone = ["Lunger"]
+gems = 5
+health = 2

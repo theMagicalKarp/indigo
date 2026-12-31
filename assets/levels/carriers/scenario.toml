@@ -1,0 +1,10 @@
+what = "carriers: the player walking off a ledge into a pit is caught by a carrier (host 32), which lifts them out and over to the far ledge, its two escorts beside them, and flies home"
+frames = 450
+end_z = "FarLedge.top"
+script = [[40, "up", 120]]
+
+[check]
+seen_states = ["LIFT"]
+seen_modes = [["Left", 1], ["Right", 2]]
+x_between = ["FarLedge.min", "FarLedge.max"]
+health = 3

@@ -1,0 +1,5 @@
+# The alarm sentry (type 53), a hooded totem: ASENTRY_WATCH, _FIRE (its ember
+# leaves on frame 5), _ROUSE and _SETTLE (actor_modes.h)
+anims = ["Watch", "Fire", "Rouse", "Settle"]
+hit_radius = 400
+mesh = "AlarmSentry"

@@ -1,0 +1,7 @@
+what = "the last hub (level 60) on a fresh game: its hub path gates keep both gates shut (the `causeway` scenario opens them)"
+frames = 300
+script = [[40, "down", 200]]
+levels = ["causeway"]
+
+[check]
+x_between = ["GateA.max", "Spawn"]

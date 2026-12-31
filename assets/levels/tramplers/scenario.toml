@@ -1,0 +1,10 @@
+what = "tramplers: a charging guard (host 42, `range` 16, `speed` 0x1C0) up the field sees the player at the start and charges, trampling a lurker (`tramples` 403) by its way, which is knocked away; it rams the player (a health) and walks home; a lurking guard (`lurk`) by the start is gone as it starts"
+frames = 400
+script = []
+
+[check]
+# CHARGER_CHARGE, _RAM; the lurker's LURKER_KNOCKED
+seen_modes = [["Guard", 1], ["Guard", 3], ["Lurker", 2]]
+gone = ["Lurker", "Lurking"]
+intact = [["Guard", 400]]
+health = 2

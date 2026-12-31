@@ -1,0 +1,10 @@
+what = "birds: a circling bird (host 23) takes off as the player walks up, circles over them, flies home and lands; flamed there, it tumbles out of the air, dropping a butterfly; another far off perches on"
+frames = 700
+# walk up to the bird; flame it once it lands
+script = [[40, "up", 58], [500, "circle", 20]]
+
+[check]
+# CBIRD_TAKE_OFF, _CIRCLE, _LAND, _KNOCKED
+seen_modes = [["Bird", 2], ["Bird", 1], ["Bird", 3], ["Bird", 4]]
+gone = ["Bird"]
+intact = [["Far", 700]]

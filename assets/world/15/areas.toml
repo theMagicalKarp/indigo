@@ -1,0 +1,14 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[first_flight]  # the level's clock is longer: time for one go, then home to level 10
+frames = 2300
+script = [[1500, "down", 4], [1520, "cross", 4]]
+end_z = 9558  # level 10's spawn
+check = { level = 10 }
+
+[bankers]  # the HUD's third class of target, after the level's flight targets and chests
+check = { tally = [0, 0, 1], seen_modes = [["Banker", 1], ["Banker", 2]], gone = ["Banker"], intact = [["Glider", 600]], clock = [12, 14], state = "FLY" }
+
+[trains]  # and its fourth
+check = { tally = [0, 0, 0, 2], gone = ["Engine", "Car1", "Car2", "Target1", "Target2"], state = "FLY" }

@@ -1,0 +1,6 @@
+# A comet cannon's comet (type 104): the fireball's model, without collision (its
+# code raises the player's hit itself)
+anims = ["Fly"]
+hit_radius = 0
+mesh = "Fireball"
+attach = ["Centre"]

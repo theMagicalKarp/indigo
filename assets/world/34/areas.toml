@@ -1,0 +1,6 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[hums]  # the level opens on its boss, who holds the player a while
+frames = 940
+script = [[380, "up", 38], [540, "circle", 20]]

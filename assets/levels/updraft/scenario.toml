@@ -1,0 +1,7 @@
+what = "updraft: a whirlwind lifts the player and sets them gliding onto a ledge, where a rebound wall bounces them back"
+frames = 900
+script = [[40, "up", 800]]
+end_z = "Ledge.top"
+
+[check]
+seen_states = ["LIFT", "GLIDE"]

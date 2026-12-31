@@ -1,0 +1,7 @@
+# The lantern (type 122), a paper lantern hung from a stand: LANTERN_IDLE,
+# _SNUFF, _LIGHT, _STRUCK, _HOLD_LIT, (5), (6) (actor_modes.h). Its glow
+# (the engine's) is centred between attach points 0 and 1
+anims = ["Idle", "Snuff", "Light", "Struck", "Lit"]
+hit_radius = 360
+mesh = "Lantern"
+attach = ["GlowA", "GlowB"]

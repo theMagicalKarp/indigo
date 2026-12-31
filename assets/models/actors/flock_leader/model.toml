@@ -1,0 +1,6 @@
+# The flock leader (type 339), a belled ram: FLOCK_IDLE, _ROUSE, _RUN, _RUN_ALT
+# (the two runs alternate), _BOLT (shed a gem: running fast), _KNOCKED (plays
+# out, then it bursts) (actor_modes.h)
+anims = ["Idle", "Rouse", "Run", "RunAlt", "Bolt", "Knocked"]
+hit_radius = 500
+mesh = "FlockLeader"

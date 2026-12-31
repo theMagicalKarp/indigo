@@ -1,0 +1,8 @@
+what = "lunging guards: walking up (host 50), the player passes a small big-lunging guard (type 130, `big` 0), which butts them; a big lunging guard (type 92) lunges and strikes them twice (a health each); up the field a pacing small guard (`advance` 1) walks its path down at them"
+frames = 600
+script = [[40, "up", 130]]
+
+[check]
+seen_modes = [["Small", 2], ["Big", 2], ["Pacer", 1]]  # LGUARD_LUNGE, _PACE
+seen_anims = [["Small", 6], ["Big", 2]]  # the small set's lunge, the big set's
+health = 1

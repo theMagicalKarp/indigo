@@ -1,0 +1,11 @@
+what = "spinners: a spin chest (host 21) flamed again and again spins its lid ever faster until it bursts, its gem collected; its lid flies off at the shooter guarding the far end and knocks it away"
+frames = 500
+# walk up to the chest and flame it five times, a breath every 25 frames
+script = [[40, "up", 70], [130, "circle", 8], [155, "circle", 8], [180, "circle", 8], [205, "circle", 8], [230, "circle", 8]]
+
+[check]
+# SHOOTER_KNOCKED: the lid struck it
+seen_modes = [["Guard", 3]]
+gone = ["Chest", "Guard"]
+health = 3
+gems = 10

@@ -1,0 +1,7 @@
+# The split shot (type 38), what a path guard throws: SPLITSHOT_GATHER (in its
+# hands), SPLITSHOT_RAISE (overhead), SPLITSHOT_FLY (at the player), and
+# SPLITSHOT_FRAGMENT (one of the four it splits into); all but the flight play
+# out, then it is gone (actor_modes.h)
+anims = ["Gather", "Raise", "Fly", "Fragment"]
+hit_radius = 0
+mesh = "SplitShot"

@@ -47,9 +47,12 @@ def wad(slots: dict[int, bytes]) -> bytes:
     expect(all(0 <= s < TOC_SLOTS for s in slots), "WAD slot index out of range")
     toc = [(0, 0)] * TOC_SLOTS
     body = bytearray()
+    written: dict[bytes, tuple[int, int]] = {}  # slots of the same bytes share them
     for s in sorted(slots):
-        toc[s] = (SECTOR + len(body), len(slots[s]))
-        body += pad_to(slots[s], SECTOR)
+        if slots[s] not in written:
+            written[slots[s]] = (SECTOR + len(body), len(slots[s]))
+            body += pad_to(slots[s], SECTOR)
+        toc[s] = written[slots[s]]
     return b"".join(struct.pack("<II", *e) for e in toc) + bytes(body)
 
 
@@ -189,16 +192,21 @@ def level_indices(slots: Mapping[int, bytes]) -> list[int]:
     return sorted(i for i in map(game.level_index_of_slot, slots) if i is not None)
 
 
-def with_overlays(slots: Mapping[int, bytes], overlay: Callable[[int], bytes]) -> dict[int, bytes]:
+def with_overlays(
+    slots: Mapping[int, bytes], overlay: Callable[[int | None], bytes]
+) -> dict[int, bytes]:
     """``slots`` with each level's overlay slot (the one before its data slot)
-    set to ``overlay(level index)``."""
+    set to ``overlay(level index)``, and with an ending's credits their own
+    (``overlay(None)``)."""
     out = dict(slots)
     for index in level_indices(slots):
         out[game.overlay_slot(index)] = overlay(index)
+    if any(s > game.CREDITS_OVERLAY_SLOT for s in slots):
+        out[game.CREDITS_OVERLAY_SLOT] = overlay(None)
     return out
 
 
-def fill(cue: Path, exe: bytes, overlay: Callable[[int], bytes]) -> None:
+def fill(cue: Path, exe: bytes, overlay: Callable[[int | None], bytes]) -> None:
     """Rebuild the disc ``cue`` names as an emulator disc: its WAD's slots with
     each level's ``overlay`` (by level index) and ``exe``, laid out for their
     sizes. The result equals ``indigo disc`` with the same inputs."""

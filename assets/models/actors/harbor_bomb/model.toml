@@ -1,0 +1,4 @@
+# A lob gunner's bomb (type 176): it bursts where it lands, knocking a
+# player near it back
+anims = [""]
+hit_radius = 0

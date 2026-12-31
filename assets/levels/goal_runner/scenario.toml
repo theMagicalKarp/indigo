@@ -1,0 +1,7 @@
+what = "goal runner: a path runner (host 43) with a run of 12 points, set off by the player crossing its `trigger` tile, passes its goal with them near: it stands lookout at the run's end instead of going home, and only the player coming up to it sends it off"
+frames = 600
+script = [[40, "up", 40], [450, "up+square", 60]]
+
+[check]
+seen_modes = [["Runner", 0], ["Runner", 10], ["Runner", 11], ["Runner", 5]]  # RUNNER_RUN, _LOOKOUT, _RETURN, _DODGE
+intact = [["Runner", 450]]

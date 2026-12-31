@@ -1,0 +1,19 @@
+# The shepherd (type 271), a cloaked herdsman with a crook: SHEPHERD_IDLE,
+# SHEPHERD_ANIM_RUN, _WATCH (the leaper's), SHEPHERD_KNOCKED (plays out, then
+# it bursts), SHEPHERD_SWING (it ends on frame 0x1C: keep it longer),
+# SHEPHERD_ANIM_THROW (a crook leaves its hand, attach point 0, on frame 0xE),
+# _LOITER, SHEPHERD_RECOVER, (8..11), SHEPHERD_ANIM_RIDE, _SIGNAL,
+# _FACE_PARTNER (actor_modes.h)
+anims = ["Idle", "Run", "Watch", "Knocked", "Swing", "Throw", "Loiter", "Recover", "", "", "", "",
+         "Ride", "Signal", "Face"]
+attach = ["Hand"]
+hit_radius = 380
+mesh = "Shepherd"
+
+[hurt]  # its crook coming round pins a player before it (the originals' a 1400 sphere)
+at = "Hand"
+radius = 900
+anims = ["Swing"]
+event = "pinned"
+start = 0xC
+stop = 0x13

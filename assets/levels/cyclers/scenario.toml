@@ -1,0 +1,11 @@
+what = "cyclers: a flight level (host 45): a cycling flight target loops about the player's line ahead; flamed, it is struck, pays its time bonus, falls and splashes; another flies its four routes off to the side"
+frames = 600
+script = [[250, "circle", 20]]  # flame the target looping ahead
+
+[check]
+tally = [1]  # the cycling targets' class
+seen_modes = [["Cycler", 1], ["Cycler", 2]]  # FTARGET_STRUCK, _SPENT
+gone = ["Cycler"]  # landed, splashed and gone
+intact = [["Wanderer", 600]]
+clock = [12, 14]  # 20 s, less the run, plus its 3 s bonus (about 10 s left without it)
+state = "FLY"

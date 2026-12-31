@@ -1,0 +1,8 @@
+what = "quiet rams: a quiet roaming ram (host 43) trots off down the lane as the player comes; charged, it tumbles away and bursts, its gem collected"
+frames = 500
+script = [[40, "up", 200], [150, "square", 60]]  # run down the lane, charging the ram at its end
+
+[check]
+seen_modes = [["Ram", 1], ["Ram", 2]]  # RAM_WANDER, RAM_QUIET_KNOCKED
+gone = ["Ram"]
+gems = 5

@@ -1,0 +1,8 @@
+# The bolt guard (type 35), a robed sparker with a forked rod in each hand:
+# BGUARD_WATCH, _ROUSE, _FIRE (a 6-frame thrust, its bolts leaving the rods'
+# tips: attach points 0 and 1), (3), BGUARD_ANIM_RUN, BGUARD_WIND_UP,
+# BGUARD_ANIM_KNOCKED (actor_modes.h)
+anims = ["Watch", "Rouse", "Fire", "", "Run", "WindUp", "Knocked"]
+hit_radius = 450
+mesh = "BoltGuard"
+attach = ["RodL", "RodR"]

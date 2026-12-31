@@ -1,0 +1,4 @@
+# A big toadstool, its cap breathing: a static prop (types 42, 484, 485).
+anims = ["Idle"]
+hit_radius = 400
+mesh = "Toadstool"

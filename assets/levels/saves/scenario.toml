@@ -1,0 +1,11 @@
+what = "saves: the player frees a wisp from a statue standing on a checkpoint (host 11); the save host pops in over it and, the player standing still there, opens the save menu; they continue, back in play"
+frames = 600
+# walk into the statue and stand there; continue from the menu
+script = [[40, "up", 80], [400, "cross", 4]]
+
+[check]
+seen_gamestates = ["SAVE_MENU"]
+gone = ["Statue"]
+# SAVEHOST_POP_OUT once the menu opened, then SAVEHOST_HIDDEN
+seen_modes = [["Host", 6], ["Host", 2]]
+rescued = 1

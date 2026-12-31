@@ -1,0 +1,12 @@
+what = "sorcerers: a sorcerer (host 31) right ahead of the player is flamed before it can cast, knocked away and its gem collected; walking up the field, another watching a point conjures and casts homing wisps that knock the player back (a health), and its mate far behind (its `group`) conjures with it"
+frames = 600
+# flame the near one as soon as inputs count; walk up the field toward the far one's watch point
+script = [[40, "circle", 20], [120, "up", 90]]
+
+[check]
+# SORCERER_KNOCKED; the far ones' _CONJURE, _CAST
+seen_modes = [["Near", 6], ["Far", 3], ["Far", 4], ["Mate", 3]]
+seen_states = ["KNOCKBACK_2"]
+gone = ["Near"]
+intact = [["Far", 600]]
+gems = 5

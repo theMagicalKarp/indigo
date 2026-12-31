@@ -1,0 +1,4 @@
+# Swaying reeds: a static prop (types 6, 500), no collision.
+anims = ["Idle"]
+hit_radius = 0
+mesh = "Reeds"

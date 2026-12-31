@@ -1,0 +1,5 @@
+# What the areas' scenarios (assets/levels/<area>/scenario.toml) do otherwise in
+# this level.
+
+[captives]  # whether the villager starts at a cast is a random draw
+script = [[784, "up", 90]]

@@ -1,0 +1,16 @@
+# The charging yak (type 198), a shaggy yak: YAK_GRAZE, (1), YAK_ROUSE,
+# YAK_WATCH, YAK_BUTT (plays out; from frame 7 it pins a player within reach),
+# YAK_SETTLE, YAK_KNOCKED (plays out, then it bursts), YAK_BUTT_HOLD, and the
+# grazing pair it alternates (YAK_ANIM_GRAZE 8, _ALT 9) (actor_modes.h)
+anims = ["Graze", "", "Rouse", "Watch", "Butt", "Settle", "Knocked", "Hold", "Graze", "GrazeAlt"]
+hit_radius = 520
+body_event = "contact"  # a charge into it bonks, as the originals'
+mesh = "Yak"
+attach = ["Centre"]
+
+[hurt]  # its butt's reach, as the originals' (a sphere round it: it never moves)
+at = "Centre"
+radius = 3200
+anims = ["Butt"]
+event = "pinned"
+start = 7

@@ -1,0 +1,4 @@
+# The flame flight target (type 397): an unlit brazier; flamed, it becomes
+# type 399 (actors/flame_target_lit)
+anims = [""]
+hit_radius = 360

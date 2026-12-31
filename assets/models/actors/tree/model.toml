@@ -1,0 +1,4 @@
+# A round-crowned tree: a static prop (types 354..356), swaying.
+anims = ["Idle"]
+hit_radius = 300
+mesh = "Tree"

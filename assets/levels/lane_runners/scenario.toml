@@ -1,0 +1,7 @@
+what = "lane runners: a lane runner (host 63) carrying a gem worth 5 (`carries`) watches the player walk up, then bolts round its path up the field, gem and all"
+frames = 600
+script = [[40, "up", 40]]
+
+[check]
+seen_modes = [["Runner", 0], ["Runner", 1]]  # LANEPAT_WATCH, _RUN
+intact = [["Runner", 600], ["Bag", 600]]

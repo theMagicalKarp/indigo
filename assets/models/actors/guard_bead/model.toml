@@ -1,0 +1,4 @@
+# A bolt sentry's guard (type 343): a bead streaming between its attach
+# points
+anims = [""]
+hit_radius = 0

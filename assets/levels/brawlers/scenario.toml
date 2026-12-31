@@ -1,0 +1,11 @@
+what = "brawlers: a brawler (host 21) raises its fists as the player walks up and punches them (a health); flamed, it is knocked away, the swooper riding it flies off in a burst of feathers, and its gem is collected"
+frames = 500
+# walk up into its punch; flame it
+script = [[40, "up", 70], [200, "up+circle", 25], [260, "up", 30]]
+
+[check]
+# BRAWLER_GUARD, _PUNCH, _KNOCKED
+seen_modes = [["Brawler", 3], ["Brawler", 4], ["Brawler", 6]]
+seen_states = ["HURT"]
+gone = ["Brawler"]
+gems = 5

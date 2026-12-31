@@ -1,0 +1,4 @@
+# A rung bell's ripple (type 493): it plays once, then is gone
+anims = ["Spread"]
+hit_radius = 0
+mesh = "Ripple"
